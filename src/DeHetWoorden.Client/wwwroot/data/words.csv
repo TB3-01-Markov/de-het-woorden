@@ -1,0 +1,44 @@
+text;article;translation;example;topic;rule
+huis;het;house;Het huis is groot.;huis;
+deur;de;door;De deur is open.;huis;
+raam;het;window;Het raam is vuil.;huis;
+tafel;de;table;De tafel staat in de keuken.;huis;
+stoel;de;chair;;huis;
+keuken;de;kitchen;;huis;
+bed;het;bed;;huis;
+boek;het;book;Ik lees het boek.;school;
+school;de;school;;school;
+les;de;lesson;;school;
+universiteit;de;university;;school;-teit
+leraar;de;teacher;De leraar legt het uit.;werk;persoon
+werk;het;work;;werk;
+kantoor;het;office;;werk;
+vergadering;de;meeting;De vergadering begint om negen uur.;werk;-ing
+gesprek;het;conversation;Het gesprek duurt lang.;werk;ge-
+man;de;man;;familie;persoon
+vrouw;de;woman;;familie;persoon
+kind;het;child;Het kind speelt buiten.;familie;
+meisje;het;girl;Het meisje lacht.;familie;-je
+broodje;het;bread roll;Ik eet een broodje kaas.;eten;-je
+brood;het;bread;;eten;
+kaas;de;cheese;;eten;
+appel;de;apple;;eten;
+melk;de;milk;;eten;
+water;het;water;;eten;
+eten;het;food;Het eten is klaar.;eten;infinitief
+stad;de;city;;stad;
+gebouw;het;building;;stad;ge-
+museum;het;museum;;stad;-um
+station;het;station;;vervoer;
+trein;de;train;De trein is te laat.;vervoer;
+fiets;de;bicycle;;vervoer;
+auto;de;car;;vervoer;
+jaar;het;year;;tijd;
+week;de;week;;tijd;
+dag;de;day;;tijd;
+boom;de;tree;;natuur;
+weer;het;weather;Het weer is mooi vandaag.;natuur;
+land;het;country;;algemeen;
+vrijheid;de;freedom;;algemeen;-heid
+informatie;de;information;;algemeen;-tie
+toerisme;het;tourism;;algemeen;-isme
