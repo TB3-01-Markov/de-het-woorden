@@ -6,13 +6,13 @@ namespace DeHetWoorden.Core.Achievements;
 public sealed record Achievement(
     string Code,
     string Name,
-    string DescriptionTemplate,
+    Func<int, string> Description,
     int[] Thresholds,
     string Icon,
     bool Hidden,
     Func<PlayerState, int> Metric)
 {
-    public string Describe(int tierIndex) => string.Format(DescriptionTemplate, Thresholds[Math.Clamp(tierIndex, 0, Thresholds.Length - 1)]);
+    public string Describe(int tierIndex) => Description(Thresholds[Math.Clamp(tierIndex, 0, Thresholds.Length - 1)]);
 
     /// <summary>Tier reached for a metric value: 0 = none, 1 = bronze, 2 = silver, 3 = gold.</summary>
     public int TierFor(int value) => Thresholds.Count(t => value >= t);
@@ -26,19 +26,19 @@ public static class Medals
 
     public static readonly IReadOnlyList<Achievement> All =
     [
-        new("diminutief", "Diminutief-detective", "{0} correct answers on words ending in -je", [50, 150, 500], "magnifier", false,
+        new("diminutief", "Diminutief-detective", n => $"{n} correct answers on words ending in -je", [50, 150, 500], "magnifier", false,
             p => p.Stats.CorrectByRule.GetValueOrDefault("-je")),
-        new("vuurvogel", "Vuurvogel", "A streak of {0} correct answers in a row", [25, 50, 100], "flame", false,
+        new("vuurvogel", "Vuurvogel", n => $"A streak of {n} correct answers in a row", [25, 50, 100], "flame", false,
             p => p.Stats.BestStreak),
-        new("foutloos", "Foutloos", "{0} sessions of 20 words without a mistake", [1, 10, 50], "check", false,
+        new("foutloos", "Foutloos", n => n == 1 ? "A session of 20 words without a mistake" : $"{n} sessions of 20 words without a mistake", [1, 10, 50], "check", false,
             p => p.Stats.PerfectSessions),
-        new("volhouder", "Volhouder", "Train {0} days in a row", [7, 30, 100], "calendar", false,
+        new("volhouder", "Volhouder", n => $"Train {n} days in a row", [7, 30, 100], "calendar", false,
             p => p.Stats.BestDayStreak),
-        new("bliksem", "Bliksem", "{0} words in 60 seconds", [20, 30, 40], "lightning", false,
+        new("bliksem", "Bliksem", n => $"{n} correct words in 60 seconds", [20, 30, 40], "lightning", false,
             p => p.Stats.BestBlitz),
-        new("vroegevogel", "Vroege vogel", "Train before 8:00 on {0} days", [1, 10, 30], "bird", true,
+        new("vroegevogel", "Vroege vogel", n => n == 1 ? "Train before 8:00" : $"Train before 8:00 on {n} days", [1, 10, 30], "bird", true,
             p => p.Stats.EarlyBirdSessions),
-        new("kampioen", "Kampioen", "Win {0} competitions", [1, 5, 20], "trophy", false,
+        new("kampioen", "Kampioen", n => n == 1 ? "Win a competition" : $"Win {n} competitions", [1, 5, 20], "trophy", false,
             p => p.Stats.ChallengeWins),
     ];
 

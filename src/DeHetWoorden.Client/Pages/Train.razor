@@ -58,8 +58,9 @@ else if (_summary is not null)
         </div>
     </div>
 }
-else if (_session.Current is { } item)
+else if ((_feedback?.Item ?? _session.Current) is { } item)
 {
+    @* While feedback is shown, the session has already moved on: keep showing the answered item. *@
     <div class="trainer @(_flash)" tabindex="0" @ref="_trainer" @onkeydown="OnKeyAsync" @onkeydown:preventDefault="_preventKeys">
         <div class="trainer-top">
             <span class="muted">@Title</span>
@@ -69,7 +70,7 @@ else if (_session.Current is { } item)
             }
             else
             {
-                <span class="muted">@(_session.Index + 1) / @_session.Items.Count</span>
+                <span class="muted">@(_feedback is null ? _session.Index + 1 : _session.Index) / @_session.Items.Count</span>
             }
             <span class="streak" title="Streak">🔥 @_session.Streak @(ScoreCalculator.StreakMultiplier(_session.Streak) > 1 ? $"×{ScoreCalculator.StreakMultiplier(_session.Streak)}" : "")</span>
         </div>
@@ -137,6 +138,8 @@ else if (_session.Current is { } item)
     private int _secondsLeft = 60;
     private CancellationTokenSource? _timerCts;
     private bool _busy;
+    private Status? _deferredLevelUp;
+    private readonly List<MedalUnlock> _deferredMedals = [];
 
     private string Title => _parsedMode switch
     {
@@ -186,7 +189,7 @@ else if (_session.Current is { } item)
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_focusPending && _session?.Current is not null && _summary is null)
+        if (_focusPending && _summary is null && (_feedback?.Item ?? _session?.Current) is not null)
         {
             _focusPending = false;
             await Browser.FocusAsync(_trainer);
@@ -195,7 +198,7 @@ else if (_session.Current is { } item)
 
     private async Task OnKeyAsync(KeyboardEventArgs e)
     {
-        if (_session?.Current is null || _busy) return;
+        if (_session is null || _summary is not null || _busy) return;
 
         if (_feedback is { Correct: false } && (e.Key is "Enter" or " " or "ArrowRight" or "ArrowLeft"))
         {
@@ -225,8 +228,18 @@ else if (_session.Current is { } item)
             _pop = popPoints > 0 ? $"+{popPoints}" : null;
             _popKey++;
             if (!result.Correct) await Browser.VibrateAsync(120);
+            _focusPending = true; // the clicked button disappears; keep keyboard focus on the trainer
             await Store.SaveAsync();
-            Celebrations.Add(result.LevelUp, result.NewMedals);
+            if (_parsedMode == TrainingMode.Blitz)
+            {
+                // Don't cover the screen while the clock runs: celebrate at the end.
+                _deferredLevelUp = result.LevelUp ?? _deferredLevelUp;
+                _deferredMedals.AddRange(result.NewMedals);
+            }
+            else
+            {
+                Celebrations.Add(result.LevelUp, result.NewMedals);
+            }
 
             if (result.Correct || _parsedMode == TrainingMode.Blitz)
             {
@@ -266,7 +279,9 @@ else if (_session.Current is { } item)
         _timerCts?.Cancel();
         _summary = _session.Finish(DateTime.Now);
         await Store.SaveAsync();
-        Celebrations.Add(null, _summary.NewMedals);
+        Celebrations.Add(_deferredLevelUp, _deferredMedals.Concat(_summary.NewMedals));
+        _deferredLevelUp = null;
+        _deferredMedals.Clear();
         _ = Auth.SyncAsync();
     }
 
@@ -306,7 +321,7 @@ else if (_session.Current is { } item)
 
     private async Task SpeakAsync()
     {
-        if (_session?.Current is { } item)
+        if ((_feedback?.Item ?? _session?.Current) is { } item)
         {
             await Browser.SpeakAsync(_feedback is null ? item.Word.Text : item.Solved);
             await Browser.FocusAsync(_trainer);

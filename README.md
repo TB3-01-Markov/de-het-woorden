@@ -4,46 +4,46 @@ A web app for practising the articles of Dutch nouns (**de** or **het**) on a la
 Players earn points, unlock statuses and medals, and can compete in groups by opening a link
 or scanning a QR code — no registration needed.
 
-> Status: early development. The core logic (scoring, spaced repetition, statuses) is implemented
-> and tested; the trainer UI is the next milestone.
-
-## Features (planned)
+## Features
 
 - **Quick training** — 20 words per session, one tap per answer (DE / HET), keyboard ← / → on a laptop.
 - **Feedback that teaches** — on a mistake: the correct article, translation, an example sentence
   and the rule behind it (e.g. *words ending in -je are always het*).
+- **Modes** — by topic, by rule (with a rule card and exceptions), *My mistakes*, *Beat the clock* (60 s),
+  and *In a sentence* (de/het, deze/dit, die/dat in context). Words can be read aloud (Web Speech API).
 - **Spaced repetition** — a 5-box Leitner system shows the words you miss more often.
-- **Points, statuses and medals** — streak multipliers, speed bonus, six statuses from
-  *Nieuwkomer* to *De Grote Het-Held*, bronze/silver/gold medals.
-- **Group challenges** — create a room, share the link or QR code, everyone plays the same words
-  and appears on one leaderboard.
-- **Live mode** — Kahoot-style: words on a shared screen, answers from phones, real-time
-  leaderboard (SignalR).
-- **Works offline** as an installable PWA for solo training.
+- **Points, statuses and medals** — speed bonus, streak multipliers, daily bonus, six statuses from
+  *Nieuwkomer* to *De Grote Het-Held*, seven drawn SVG medals with bronze / silver / gold.
+- **Statistics** — words learned, 7-day accuracy, day streak, answers per day, hardest words.
+- **Challenges** — create a room, share the link or QR code; everyone plays the same words whenever they
+  like and appears on one leaderboard. Only a nickname is needed. Answer times are measured on the server.
+- **Live games** — Kahoot-style over SignalR: the word on a shared screen, answers from phones,
+  top 5 after every word and a podium at the end. Players can reconnect without losing points;
+  the host can remove players.
+- **Optional account** — e-mail + password (ASP.NET Core Identity); progress from laptop and phone is merged.
+- **Admin page** — edit the word list or import it from CSV.
+- **Works offline** as an installable PWA for solo training (the word list is cached).
 
-## Tech stack
+## Architecture
 
-| Layer | Technology |
-| --- | --- |
-| Client | Blazor WebAssembly (PWA) |
-| API | ASP.NET Core Web API, EF Core |
-| Real-time | SignalR |
-| Database | SQLite (dev) → SQL Server / Azure SQL |
-| Tests | xUnit |
-| CI | GitHub Actions |
-
-## Project structure
-
+```mermaid
+flowchart LR
+    Phone[Phone / laptop browser<br/>Blazor WebAssembly PWA] -- REST --> Api[ASP.NET Core API]
+    Phone -- SignalR --> Hub[LiveHub]
+    Api --> Db[(SQLite<br/>EF Core)]
+    Hub --> Games[LiveGameService<br/>in memory]
+    Core[DeHetWoorden.Core<br/>shared logic] -.-> Phone
+    Core -.-> Api
 ```
-src/
-  DeHetWoorden.Core/     domain logic: words, Leitner progress, scoring, statuses
-  DeHetWoorden.Client/   Blazor WebAssembly PWA (word list in wwwroot/data/words.csv)
-  DeHetWoorden.Api/      Web API for rooms and leaderboards (from v2)
-tests/
-  DeHetWoorden.Tests/    xUnit tests for Core
-docs/
-  user-stories.md        user stories and release plan
-```
+
+One ASP.NET Core app serves both the API and the Blazor client. All game rules (scoring, Leitner boxes,
+medals, live game state, nickname rules) live in `DeHetWoorden.Core`, which is shared by client and server
+and covered by unit tests.
+
+- Solo progress is stored in the browser (`localStorage`); no account needed.
+- Challenges are stored in the database; live games are kept in memory (they last minutes).
+- Each player has a private id (only on their device) and a separate public id shown on leaderboards,
+  so nobody can answer for someone else.
 
 ## Scoring
 
@@ -60,20 +60,28 @@ docs/
 Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
-dotnet restore
-dotnet test
-dotnet run --project src/DeHetWoorden.Client
+dotnet test                                      # unit + integration tests
+dotnet run --project src/DeHetWoorden.Api        # app + API on http://localhost:5xxx
+```
+
+The SQLite database (`dehetwoorden.db`) is created and filled with the starter word list on first run.
+
+To use the admin page, set the admin e-mail, then create an account with that e-mail in the app:
+
+```bash
+dotnet user-secrets set "Admin:Email" "you@example.com" --project src/DeHetWoorden.Api
+# or: Admin__Email=you@example.com dotnet run --project src/DeHetWoorden.Api
 ```
 
 ## Word list
 
-`src/DeHetWoorden.Client/wwwroot/data/words.csv`, semicolon-separated:
-`text;article;translation;example;topic;rule`.
+`src/DeHetWoorden.Core/Data/words.csv`, semicolon-separated: `text;article;translation;example;topic;rule`.
+It seeds the database on first run; after that the admin page manages the words.
 
-## Roadmap
+## Ideas for later
 
-1. **MVP** — solo training, scoring, statuses, first medals, progress in the browser.
-2. **v2** — group challenges via link/QR, topics and rule modes, offline PWA.
-3. **v3** — live competitions with SignalR, optional accounts with sync, admin pages.
+- More words (A2–B1 frequency list) and translations into other languages
+- EF Core migrations instead of `EnsureCreated`
+- Deployment to Azure App Service with a GitHub Actions workflow
 
-Details: [docs/user-stories.md](docs/user-stories.md).
+User stories and acceptance criteria: [docs/user-stories.md](docs/user-stories.md).
