@@ -1,0 +1,65 @@
+@page "/live/new"
+@inject CompetitionApi Api
+@inject WordService Words
+@inject PlayerStore Store
+@inject NavigationManager Nav
+
+<PageTitle>New live game — De of Het?</PageTitle>
+<h1>New live game</h1>
+<p class="muted">Open this page on the big screen (projector or laptop). Players join on their phones with a QR code and answer at the same time.</p>
+
+<form class="card form" @onsubmit="CreateAsync">
+    <label for="topic">Topic</label>
+    <select id="topic" class="input" @bind="_topic">
+        <option value="">All topics</option>
+        @foreach (var t in _topics)
+        {
+            <option value="@t">@t</option>
+        }
+    </select>
+
+    <span class="label">Number of words</span>
+    <div class="segmented">
+        @foreach (var n in new[] { 10, 20, 30 })
+        {
+            <button type="button" class="@(_count == n ? "active" : "")" @onclick="() => _count = n">@n</button>
+        }
+    </div>
+
+    <span class="label">Time per word</span>
+    <div class="segmented">
+        @foreach (var s in new[] { 5, 10, 15, 20 })
+        {
+            <button type="button" class="@(_seconds == s ? "active" : "")" @onclick="() => _seconds = s">@s s</button>
+        }
+    </div>
+
+    @if (_error is not null) { <p class="error">@_error</p> }
+    <button class="btn primary huge" type="submit" disabled="@_busy">Create game</button>
+</form>
+
+@code {
+    private IReadOnlyList<string> _topics = [];
+    private string _topic = "";
+    private int _count = 10;
+    private int _seconds = 10;
+    private string? _error;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() => _topics = await Words.TopicsAsync();
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        var result = await Api.CreateLiveAsync(new CreateLiveRequest(Store.State.PlayerId, _topic == "" ? null : _topic, _count, _seconds));
+        _busy = false;
+        if (!result.Ok)
+        {
+            _error = result.Error?.Error;
+            return;
+        }
+
+        await Api.SaveHostTokenAsync(result.Value!.Code, result.Value.HostToken);
+        Nav.NavigateTo($"live/host/{result.Value.Code}");
+    }
+}

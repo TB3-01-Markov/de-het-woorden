@@ -1,21 +1,55 @@
+using DeHetWoorden.Api;
+using DeHetWoorden.Api.Data;
+using DeHetWoorden.Api.Endpoints;
+using DeHetWoorden.Api.Live;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=dehetwoorden.db"));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LiveGameService>();
+builder.Services.AddSignalR();
+builder.AddAppAuth();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    await DbSeeder.InitializeAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+    app.UseWebAssemblyDebugging();
 }
 
-app.UseHttpsRedirection();
+// The API also serves the Blazor WebAssembly client.
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
 
-// Placeholder until v2 (challenge rooms, leaderboards). See docs/user-stories.md.
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
-   .WithName("Health")
-   .WithOpenApi();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
+app.MapWordEndpoints();
+app.MapChallengeEndpoints();
+app.MapLiveEndpoints();
+app.MapProgressEndpoints();
+app.MapQrEndpoints();
+app.MapHub<LiveHub>("/hubs/live");
+
+app.MapFallbackToFile("index.html");
 
 app.Run();
+
+/// <summary>Exposed for integration tests (WebApplicationFactory).</summary>
+public partial class Program;

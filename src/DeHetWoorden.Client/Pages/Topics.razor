@@ -1,0 +1,39 @@
+@page "/topics"
+@inject WordService Words
+@inject PlayerStore Store
+
+<PageTitle>Topics — De of Het?</PageTitle>
+<h1>Train by topic</h1>
+
+@if (_topics is null)
+{
+    <p class="muted">Loading…</p>
+}
+else
+{
+    <div class="tiles">
+        @foreach (var (topic, count, learned) in _topics)
+        {
+            <a class="tile" href="train/topic?filter=@Uri.EscapeDataString(topic)">
+                <strong>@Capitalize(topic)</strong>
+                <span>@count words · @learned learned</span>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    private List<(string Topic, int Count, int Learned)>? _topics;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var words = await Words.GetAsync();
+        _topics = words.Where(w => w.Topic is not null)
+            .GroupBy(w => w.Topic!)
+            .OrderBy(g => g.Key)
+            .Select(g => (g.Key, g.Count(), g.Count(w => Store.State.Words.TryGetValue(w.Text, out var p) && p.IsLearned)))
+            .ToList();
+    }
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+}

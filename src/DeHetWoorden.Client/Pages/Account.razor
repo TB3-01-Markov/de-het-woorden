@@ -1,0 +1,78 @@
+@page "/account"
+@implements IDisposable
+@inject AuthService Auth
+@inject PlayerStore Store
+
+<PageTitle>Account — De of Het?</PageTitle>
+<h1>Account</h1>
+
+@if (Auth.IsLoggedIn)
+{
+    <div class="card">
+        <p>Logged in as <strong>@Auth.Email</strong></p>
+        <p class="muted">Your points, medals and word progress are kept in sync between your devices.</p>
+        @if (Auth.LastSync is { } last) { <p class="small muted">Last sync: @last.ToString("HH:mm")</p> }
+        @if (_message is not null) { <p class="@(_ok ? "success" : "error")">@_message</p> }
+        <div class="row">
+            <button class="btn primary" @onclick="SyncAsync" disabled="@_busy">Sync now</button>
+            <button class="btn" @onclick="Auth.LogoutAsync">Log out</button>
+            @if (_isAdmin) { <a class="btn" href="admin">Word list (admin)</a> }
+        </div>
+    </div>
+}
+else
+{
+    <p class="muted">An account is optional. Without one, your progress stays in this browser. With one, you can use the same progress on your laptop and phone.</p>
+    <div class="segmented">
+        <button class="@(_register ? "" : "active")" @onclick="() => _register = false">Log in</button>
+        <button class="@(_register ? "active" : "")" @onclick="() => _register = true">Create account</button>
+    </div>
+    <form class="card form" @onsubmit="SubmitAsync">
+        <label for="email">E-mail</label>
+        <input id="email" class="input" type="email" @bind="_email" autocomplete="email" required />
+        <label for="password">Password</label>
+        <input id="password" class="input" type="password" @bind="_password" autocomplete="@(_register ? "new-password" : "current-password")" required minlength="8" />
+        @if (_register) { <span class="small muted">At least 8 characters, with a digit and a lower-case letter. Progress from this browser is kept.</span> }
+        @if (_message is not null) { <p class="error">@_message</p> }
+        <button class="btn primary huge" type="submit" disabled="@_busy">@(_register ? "Create account" : "Log in")</button>
+    </form>
+}
+
+@code {
+    private bool _register;
+    private string _email = "";
+    private string _password = "";
+    private string? _message;
+    private bool _ok;
+    private bool _busy;
+    private bool _isAdmin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.Changed += Refresh;
+        _isAdmin = await Auth.IsAdminAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _message = _register ? await Auth.RegisterAsync(_email.Trim(), _password) : await Auth.LoginAsync(_email.Trim(), _password);
+        _busy = false;
+        if (_message is null)
+        {
+            _password = "";
+            _isAdmin = await Auth.IsAdminAsync();
+        }
+    }
+
+    private async Task SyncAsync()
+    {
+        _busy = true;
+        _ok = await Auth.SyncAsync();
+        _message = _ok ? "Synced." : "Could not sync. Are you online?";
+        _busy = false;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+    public void Dispose() => Auth.Changed -= Refresh;
+}

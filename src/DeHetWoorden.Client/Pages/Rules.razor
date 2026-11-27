@@ -1,0 +1,65 @@
+@page "/rules"
+@page "/rules/{Tag}"
+@inject WordService Words
+
+<PageTitle>Rules — De of Het?</PageTitle>
+
+@if (_selected is not null)
+{
+    <a class="muted" href="rules">← All rules</a>
+    <div class="rule-card">
+        <h1>@_selected.Title</h1>
+        @if (_selected.Article is { } article)
+        {
+            <p class="rule-article @article.ToString().ToLowerInvariant()">@article.ToString().ToLowerInvariant()</p>
+        }
+        <p class="big">@_selected.Explanation</p>
+        @if (_examples.Count > 0)
+        {
+            <p>Examples: @string.Join(", ", _examples.Select(w => w.WithArticle))</p>
+        }
+        @if (_selected.Exceptions.Count > 0)
+        {
+            <p class="warning">Exceptions: @string.Join(", ", _selected.Exceptions)</p>
+        }
+        @if (_examples.Count > 0)
+        {
+            <a class="btn primary huge" href="train/rule?filter=@Uri.EscapeDataString(_selected.Tag)">Practise @_examples.Count words</a>
+        }
+        else
+        {
+            <p class="muted">No words with this rule in the word list yet.</p>
+        }
+    </div>
+}
+else
+{
+    <h1>Train by rule</h1>
+    <p class="muted">@DeHetWoorden.Core.Words.Rules.PluralTip</p>
+    <div class="tiles">
+        @foreach (var rule in DeHetWoorden.Core.Words.Rules.All)
+        {
+            <a class="tile" href="rules/@Uri.EscapeDataString(rule.Tag)">
+                <strong>@rule.Title</strong>
+                <span>@(rule.Article?.ToString().ToLowerInvariant() ?? "") · @_counts.GetValueOrDefault(rule.Tag) words</span>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string? Tag { get; set; }
+
+    private RuleInfo? _selected;
+    private List<Word> _examples = [];
+    private Dictionary<string, int> _counts = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var words = await Words.GetAsync();
+        _counts = words.Where(w => w.RuleTag is not null).GroupBy(w => w.RuleTag!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+        _selected = DeHetWoorden.Core.Words.Rules.Find(Tag is null ? null : Uri.UnescapeDataString(Tag));
+        _examples = _selected is null ? [] : words.Where(w => string.Equals(w.RuleTag, _selected.Tag, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+}

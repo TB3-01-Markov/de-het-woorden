@@ -1,3 +1,58 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject PlayerStore Store
+@inject AuthService Auth
 
-@Body
+<header class="topbar">
+    <a class="brand" href="">De <span>of</span> Het?</a>
+    <nav class="nav">
+        <NavLink href="train" Match="NavLinkMatch.Prefix">Train</NavLink>
+        <NavLink href="compete" Match="NavLinkMatch.Prefix">Compete</NavLink>
+        <NavLink href="medals">Medals</NavLink>
+        <NavLink href="account">@(Auth.IsLoggedIn ? "Account" : "Log in")</NavLink>
+    </nav>
+    @if (_state is not null)
+    {
+        <a class="mini-status" href="stats" title="Your statistics">
+            <StatusIcon Icon="@StatusLevels.For(_state.TotalScore).Icon" Size="26" />
+            <span>@_state.TotalScore.ToString("N0")</span>
+        </a>
+    }
+</header>
+
+<main class="page">
+    @if (_state is null)
+    {
+        <p class="muted">Loading…</p>
+    }
+    else
+    {
+        @Body
+    }
+</main>
+
+<CelebrationOverlay />
+
+@code {
+    private PlayerState? _state;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Auth.InitializeAsync();
+        _state = await Store.LoadAsync();
+        Store.Changed += Refresh;
+        Auth.Changed += Refresh;
+    }
+
+    private void Refresh()
+    {
+        _state = Store.State;
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Store.Changed -= Refresh;
+        Auth.Changed -= Refresh;
+    }
+}

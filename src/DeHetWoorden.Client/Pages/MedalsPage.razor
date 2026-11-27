@@ -1,0 +1,32 @@
+@page "/medals"
+@inject PlayerStore Store
+
+<PageTitle>Medals — De of Het?</PageTitle>
+<h1>Medals</h1>
+<p class="muted">@Store.State.Medals.Count of @Medals.All.Count earned. Every medal has bronze, silver and gold.</p>
+
+<div class="medal-grid">
+    @foreach (var a in Medals.All)
+    {
+        var tier = Store.State.Medals.GetValueOrDefault(a.Code);
+        var hidden = a.Hidden && tier == 0;
+        var value = a.Metric(Store.State);
+        <div class="medal-card @(tier == 0 ? "locked" : "")">
+            <MedalIcon Achievement="a" Tier="tier" Hidden="hidden" Size="72" />
+            <strong>@(hidden ? "Hidden medal" : a.Name)</strong>
+            @if (hidden)
+            {
+                <span class="small muted">Keep training to find out…</span>
+            }
+            else
+            {
+                <span class="small">@(tier == 0 ? "" : Medals.TierNames[tier] + " · ")@(tier < 3 ? "Next: " + a.Describe(tier) : "All tiers earned!")</span>
+                @if (tier < 3)
+                {
+                    <div class="progress small-bar"><div class="progress-fill" style="width:@Math.Min(100, value * 100 / a.Thresholds[tier])%"></div></div>
+                    <span class="small muted">@value / @a.Thresholds[tier]</span>
+                }
+            }
+        </div>
+    }
+</div>

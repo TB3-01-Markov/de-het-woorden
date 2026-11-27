@@ -1,0 +1,30 @@
+@* Two big answer buttons. On a laptop: ← = de, → = het. *@
+<div class="answer-buttons">
+    <button class="answer de @StateClass(Article.De)" disabled="@Disabled" @onclick="() => Answer(Article.De)">
+        <span class="label">@DeLabel.ToUpperInvariant()</span>
+        <span class="key">←</span>
+    </button>
+    <button class="answer het @StateClass(Article.Het)" disabled="@Disabled" @onclick="() => Answer(Article.Het)">
+        <span class="label">@HetLabel.ToUpperInvariant()</span>
+        <span class="key">→</span>
+    </button>
+</div>
+
+@code {
+    [Parameter] public string DeLabel { get; set; } = "de";
+    [Parameter] public string HetLabel { get; set; } = "het";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public Article? Chosen { get; set; }
+    [Parameter] public Article? Correct { get; set; }
+    [Parameter] public EventCallback<Article> OnAnswer { get; set; }
+
+    private string StateClass(Article a)
+    {
+        if (Correct == a) return "is-correct";
+        if (Chosen == a && Correct is not null && Correct != a) return "is-wrong";
+        if (Chosen == a) return "is-chosen";
+        return "";
+    }
+
+    private Task Answer(Article a) => Disabled ? Task.CompletedTask : OnAnswer.InvokeAsync(a);
+}

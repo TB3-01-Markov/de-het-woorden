@@ -1,0 +1,29 @@
+@{
+    var status = StatusLevels.For(Score);
+    var next = StatusLevels.Next(Score);
+    var progress = StatusLevels.ProgressToNext(Score);
+}
+<div class="status-card">
+    <StatusIcon Icon="@status.Icon" Size="56" />
+    <div class="status-body">
+        <div class="status-name">@status.Name</div>
+        <div class="status-score">@Score.ToString("N0") points</div>
+        <div class="progress" role="progressbar" aria-valuenow="@((int)(progress * 100))" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width: @((progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+        </div>
+        <div class="muted small">
+            @if (next is null)
+            {
+                <span>Highest status reached!</span>
+            }
+            else
+            {
+                <span>@((next.MinScore - Score).ToString("N0")) to @next.Name</span>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Score { get; set; }
+}

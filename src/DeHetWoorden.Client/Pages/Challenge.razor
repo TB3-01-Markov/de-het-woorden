@@ -1,0 +1,256 @@
+@page "/c/{Code}"
+@inject CompetitionApi Api
+@inject PlayerStore Store
+@inject Celebrations Celebrations
+@inject AuthService Auth
+
+<PageTitle>Challenge @Code — De of Het?</PageTitle>
+
+@if (_error is not null && _info is null)
+{
+    <h1>Challenge @Code</h1>
+    <p class="error">@_error</p>
+    <a class="btn" href="compete">Back</a>
+}
+else if (_info is null)
+{
+    <p class="muted">Loading…</p>
+}
+else
+{
+    <h1>Challenge <span class="code">@_info.Code</span></h1>
+    <p class="muted">
+        @_info.WordCount words@(_info.Topic is null ? "" : $" · {_info.Topic}") ·
+        @(_info.IsExpired ? "ended" : $"open until {_info.ExpiresAt.ToLocalTime():ddd d MMM HH:mm}") ·
+        @_info.ParticipantCount players
+    </p>
+
+    @if (IsHost && !_info.IsExpired)
+    {
+        <details class="card" open="@(_info.ParticipantCount == 0)">
+            <summary>Invite players</summary>
+            <SharePanel Code="@_info.Code" Path="@($"/c/{_info.Code}")" />
+        </details>
+    }
+
+    @switch (_phase)
+    {
+        case Phase.Join:
+            <form class="card form" @onsubmit="JoinAsync">
+                <label for="nick">Your nickname</label>
+                <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
+                @if (_error is not null) { <p class="error">@_error</p> }
+                @if (_suggestion is not null)
+                {
+                    <button type="button" class="btn" @onclick="UseSuggestionAsync">Use “@_suggestion”</button>
+                }
+                <button class="btn primary huge" type="submit" disabled="@_busy">Play</button>
+            </form>
+            break;
+
+        case Phase.Playing when _word is not null:
+            <div class="trainer @_flash">
+                <div class="trainer-top">
+                    <span class="muted">@(_word.Index + 1) / @_word.Total</span>
+                    <span>@_score points</span>
+                    <span class="streak">🔥 @_streak</span>
+                </div>
+                <div class="word-card">
+                    <div class="word">@(_answer is null ? _word.Text : _answer.WithArticle)</div>
+                    @if (_answer is { Points: > 0 }) { <div class="points-pop" @key="_word.Index">+@_answer.Points</div> }
+                </div>
+                <AnswerButtons Disabled="_answer is not null || _busy" Chosen="_chosen" Correct="_answer?.CorrectArticle" OnAnswer="AnswerAsync" />
+                @if (_error is not null) { <p class="error">@_error</p> }
+            </div>
+            break;
+
+        case Phase.Done:
+            @if (_membership is not null)
+            {
+                <p class="big center">Your score: <strong>@_score</strong></p>
+                @if (_reward is { PointsAdded: > 0 }) { <p class="success center">+@_reward.PointsAdded added to your total</p> }
+            }
+            @if (!_info.IsExpired)
+            {
+                <p class="muted center">The final result is ready when the challenge closes.</p>
+            }
+            break;
+    }
+
+    @if (_phase != Phase.Playing)
+    {
+        <h2>@(_info.IsExpired ? "Final result" : "Leaderboard")</h2>
+        <LeaderboardTable Entries="_board" OwnPublicId="_membership?.PublicId" ShowFinished="true"
+                          OnRemove="@(IsHost ? EventCallback.Factory.Create<LeaderboardEntry>(this, RemoveAsync) : default)" />
+        <button class="btn small" @onclick="RefreshAsync">Refresh</button>
+    }
+}
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    private enum Phase { Loading, Join, Playing, Done }
+
+    private Phase _phase = Phase.Loading;
+    private ChallengeInfo? _info;
+    private RoomMembership? _membership;
+    private NextWordResponse? _word;
+    private ChallengeAnswerResponse? _answer;
+    private Article? _chosen;
+    private List<LeaderboardEntry> _board = [];
+    private CompetitionReward? _reward;
+    private string _nickname = "";
+    private string? _suggestion;
+    private string? _error;
+    private string _flash = "";
+    private int _score;
+    private int _streak;
+    private bool _busy;
+
+    private bool IsHost => _info is not null && _info.HostPlayerId == Store.State.PlayerId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Code = Code.ToUpperInvariant();
+        _nickname = Store.State.Nickname ?? "";
+        var info = await Api.ChallengeAsync(Code);
+        if (!info.Ok)
+        {
+            _error = info.Error?.Error;
+            return;
+        }
+
+        _info = info.Value;
+        _membership = await Api.MembershipAsync(Code);
+        if (_membership is null)
+        {
+            _phase = _info!.IsExpired ? Phase.Done : Phase.Join;
+        }
+        else
+        {
+            // Rejoin returns the saved position and score.
+            var join = await Api.JoinChallengeAsync(Code, new JoinRequest(Store.State.PlayerId, _membership.Nickname, CurrentLevel));
+            if (!join.Ok)
+            {
+                _error = join.Error?.Error;
+                _phase = Phase.Done;
+            }
+            else
+            {
+                _score = join.Value!.Score;
+                await ContinueAsync();
+            }
+        }
+
+        await RefreshAsync();
+    }
+
+    private int CurrentLevel => StatusLevels.For(Store.State.TotalScore).Level;
+
+    private async Task JoinAsync()
+    {
+        _busy = true;
+        _error = null;
+        _suggestion = null;
+        var result = await Api.JoinChallengeAsync(Code, new JoinRequest(Store.State.PlayerId, _nickname, CurrentLevel));
+        _busy = false;
+        if (!result.Ok)
+        {
+            _error = result.Error?.Error;
+            _suggestion = result.Error?.Suggestion;
+            return;
+        }
+
+        var joined = result.Value!;
+        _membership = new RoomMembership(joined.ParticipantId, joined.PublicId, joined.Nickname);
+        await Api.SaveMembershipAsync(Code, _membership);
+        await Store.SetNicknameAsync(joined.Nickname);
+        _score = joined.Score;
+        await ContinueAsync();
+    }
+
+    private async Task UseSuggestionAsync()
+    {
+        _nickname = _suggestion!;
+        await JoinAsync();
+    }
+
+    private async Task ContinueAsync()
+    {
+        var next = await Api.NextAsync(Code, _membership!.ParticipantId);
+        if (!next.Ok)
+        {
+            _error = next.Error?.Error;
+            _phase = Phase.Done;
+            await FinishAsync();
+            return;
+        }
+
+        if (next.Value!.Finished)
+        {
+            _phase = Phase.Done;
+            await FinishAsync();
+            return;
+        }
+
+        _word = next.Value;
+        _answer = null;
+        _chosen = null;
+        _flash = "";
+        _phase = Phase.Playing;
+    }
+
+    private async Task AnswerAsync(Article article)
+    {
+        if (_word is null || _answer is not null || _busy) return;
+        _busy = true;
+        _chosen = article;
+        var result = await Api.AnswerAsync(Code, _membership!.ParticipantId, _word.Index, article);
+        _busy = false;
+        if (!result.Ok)
+        {
+            _error = result.Error?.Error;
+            return;
+        }
+
+        _answer = result.Value!;
+        _score = _answer.Score;
+        _streak = _answer.Streak;
+        _flash = _answer.Correct ? "flash-ok" : "flash-bad";
+        StateHasChanged();
+        await Task.Delay(_answer.Correct ? 600 : 1400);
+        await ContinueAsync();
+        if (_phase == Phase.Done) await RefreshAsync();
+    }
+
+    private async Task FinishAsync()
+    {
+        if (_membership is null || _info is null) return;
+        await RefreshAsync();
+        var mine = _board.FirstOrDefault(e => e.PublicId == _membership.PublicId);
+        if (mine is null) return;
+
+        var won = _info.IsExpired && mine.Rank == 1 && mine.Score > 0;
+        // Codes are reused after a room expires, so the expiry time makes the key unique.
+        _reward = Store.State.ApplyCompetitionResult($"c:{Code}:{_info.ExpiresAt:yyyyMMddHHmm}", mine.Score, won, DateTime.Now);
+        await Store.SaveAsync();
+        Celebrations.Add(_reward.LevelUp, _reward.NewMedals);
+        _ = Auth.SyncAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        var board = await Api.LeaderboardAsync(Code);
+        if (board.Ok) _board = board.Value!;
+        var info = await Api.ChallengeAsync(Code);
+        if (info.Ok) _info = info.Value;
+    }
+
+    private async Task RemoveAsync(LeaderboardEntry entry)
+    {
+        if (await Api.RemoveFromChallengeAsync(Code, entry.PublicId, Store.State.PlayerId))
+        {
+            await RefreshAsync();
+        }
+    }
+}

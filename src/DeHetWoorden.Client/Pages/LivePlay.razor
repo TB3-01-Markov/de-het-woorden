@@ -1,0 +1,250 @@
+@page "/l/{Code}"
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR.Client
+@inject CompetitionApi Api
+@inject PlayerStore Store
+@inject Celebrations Celebrations
+@inject AuthService Auth
+@inject Browser Browser
+@inject NavigationManager Nav
+
+<PageTitle>Live @Code — De of Het?</PageTitle>
+
+<div class="live-play">
+    @if (_fatal is not null)
+    {
+        <p class="error big">@_fatal</p>
+        <a class="btn" href="">Home</a>
+    }
+    else if (_joined is null)
+    {
+        <h1>Live game <span class="code">@Code</span></h1>
+        <form class="card form" @onsubmit="JoinAsync">
+            <label for="nick">Your nickname</label>
+            <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
+            @if (_error is not null) { <p class="error">@_error</p> }
+            @if (_suggestion is not null)
+            {
+                <button type="button" class="btn" @onclick="UseSuggestionAsync">Use “@_suggestion”</button>
+            }
+            <button class="btn primary huge" type="submit" disabled="@_busy">Join</button>
+        </form>
+    }
+    else if (_final is not null)
+    {
+        var mine = _final.FirstOrDefault(e => e.PublicId == _publicId);
+        <h1>Game over</h1>
+        @if (mine is not null)
+        {
+            <p class="big center">You finished <strong>#@mine.Rank</strong> with <strong>@mine.Score</strong> points</p>
+            @if (_reward is { PointsAdded: > 0 }) { <p class="success center">+@_reward.PointsAdded added to your total</p> }
+        }
+        <LeaderboardTable Entries="_final" OwnPublicId="_publicId" />
+        <a class="btn" href="">Home</a>
+    }
+    else if (_question is not null && _reveal is null)
+    {
+        <div class="trainer-top">
+            <span class="muted">@(_question.Index + 1) / @_question.Total</span>
+            <span class="big">@_clock.Whole s</span>
+            <span class="muted">@_score pts</span>
+        </div>
+        <div class="timer-bar"><div style="width:@_clock.Percent%"></div></div>
+        @if (_sent is null)
+        {
+            <p class="center muted">Look at the big screen</p>
+            <AnswerButtons Disabled="_clock.SecondsLeft <= 0" OnAnswer="SubmitAsync" />
+        }
+        else
+        {
+            <p class="big center">Answer sent: <strong>@_sent.Value.ToString().ToLowerInvariant()</strong></p>
+            <p class="muted center">Waiting for the others…</p>
+        }
+    }
+    else if (_reveal is not null)
+    {
+        <div class="result-card @(_personal?.Correct == true ? "ok" : "bad")">
+            @if (_personal is null || !_personal.Answered)
+            {
+                <p class="big">Too late!</p>
+            }
+            else if (_personal.Correct)
+            {
+                <p class="big">Correct! +@_personal.Points</p>
+            }
+            else
+            {
+                <p class="big">Wrong</p>
+            }
+            <p>It was <strong>@_reveal.WithArticle</strong></p>
+            @if (_personal is not null)
+            {
+                <p>You are <strong>#@_personal.Rank</strong> · @_personal.Score points · 🔥 @_personal.Streak</p>
+            }
+        </div>
+    }
+    else
+    {
+        <h1>You're in, @_joined!</h1>
+        <p class="muted">Waiting for the host to start… @(_state?.Players.Count ?? 0) players</p>
+        <div class="chips">
+            @foreach (var p in _state?.Players ?? [])
+            {
+                <span class="chip @(p.PublicId == _publicId ? "own" : "")">@p.Nickname</span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Code { get; set; } = "";
+
+    private HubConnection? _hub;
+    private string _nickname = "";
+    private string? _joined;
+    private Guid? _publicId;
+    private LiveState? _state;
+    private LiveQuestion? _question;
+    private LiveReveal? _reveal;
+    private LivePersonalResult? _personal;
+    private IReadOnlyList<LeaderboardEntry>? _final;
+    private CompetitionReward? _reward;
+    private Article? _sent;
+    private int _score;
+    private readonly LiveClock _clock = new();
+    private System.Threading.Timer? _ticker;
+    private string? _error;
+    private string? _suggestion;
+    private string? _fatal;
+    private bool _busy;
+
+    private string MembershipKey => "live:" + Code;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Code = Code.ToUpperInvariant();
+        _nickname = Store.State.Nickname ?? "";
+
+        _hub = new HubConnectionBuilder().WithUrl(Nav.ToAbsoluteUri("hubs/live")).WithAutomaticReconnect().Build();
+        _hub.On<LiveState>(LiveEvents.State, s => Update(() => _state = s));
+        _hub.On<LiveQuestion?>(LiveEvents.Question, q => Update(() =>
+        {
+            _question = q;
+            _reveal = null;
+            _personal = null;
+            _sent = null;
+            if (q is not null) _clock.Set(q.SecondsLeft, q.SecondsPerWord);
+        }));
+        _hub.On<LiveReveal>(LiveEvents.Reveal, r => Update(() => _reveal = r));
+        _hub.On<LivePersonalResult>(LiveEvents.Personal, p => Update(() =>
+        {
+            _personal = p;
+            _score = p.Score;
+        }));
+        _hub.On<List<LeaderboardEntry>>(LiveEvents.Finished, f => _ = InvokeAsync(() => FinishAsync(f)));
+        _hub.On(LiveEvents.Kicked, () => Update(() => _fatal = "The host removed you from this game."));
+        _hub.Reconnected += async _ =>
+        {
+            if (_joined is not null) await JoinWithAsync(_joined);
+        };
+
+        try
+        {
+            await _hub.StartAsync();
+        }
+        catch (Exception)
+        {
+            _fatal = "Could not connect. Live games need the internet.";
+            return;
+        }
+
+        // Back on this page (reload, lost connection): join again with the same nickname, score is kept.
+        var membership = await Api.MembershipAsync(MembershipKey);
+        if (membership is not null)
+        {
+            await JoinWithAsync(membership.Nickname);
+        }
+
+        _ticker = new System.Threading.Timer(_ => { if (_question is not null && _reveal is null) InvokeAsync(StateHasChanged); }, null, 250, 250);
+    }
+
+    private async Task JoinAsync() => await JoinWithAsync(_nickname);
+
+    private async Task UseSuggestionAsync()
+    {
+        _nickname = _suggestion!;
+        await JoinAsync();
+    }
+
+    private async Task JoinWithAsync(string nickname)
+    {
+        _busy = true;
+        _error = null;
+        _suggestion = null;
+        var level = StatusLevels.For(Store.State.TotalScore).Level;
+        var result = await _hub!.InvokeAsync<LiveJoinResult>("JoinAsPlayer", Code, Store.State.PlayerId, nickname, level);
+        _busy = false;
+        if (!result.Ok)
+        {
+            if (result.Error is "Game not found." or "This game has ended." or "You were removed from this game.")
+            {
+                _fatal = result.Error;
+            }
+
+            _error = result.Error;
+            _suggestion = result.Suggestion;
+            StateHasChanged();
+            return;
+        }
+
+        _joined = result.Nickname;
+        _publicId = result.PublicId;
+        await Api.SaveMembershipAsync(MembershipKey, new RoomMembership(Guid.Empty, result.PublicId!.Value, result.Nickname!));
+        await Store.SetNicknameAsync(result.Nickname!);
+
+        var s = result.State!;
+        _state = s;
+        _question = s.Question;
+        _reveal = s.Reveal;
+        if (s.Question is { } q) _clock.Set(q.SecondsLeft, q.SecondsPerWord);
+        _score = s.Players.FirstOrDefault(p => p.PublicId == _publicId)?.Score ?? 0;
+        if (s.Final is not null) await FinishAsync(s.Final.ToList());
+        StateHasChanged();
+    }
+
+    private async Task SubmitAsync(Article article)
+    {
+        if (_sent is not null || _hub is null) return;
+        _sent = article;
+        await Browser.VibrateAsync(30);
+        var accepted = await _hub.InvokeAsync<bool>("Submit", Code, article);
+        if (!accepted) _sent = null;
+    }
+
+    private async Task FinishAsync(List<LeaderboardEntry> final)
+    {
+        _final = final;
+        var mine = final.FirstOrDefault(e => e.PublicId == _publicId);
+        if (mine is not null)
+        {
+            _reward = Store.State.ApplyCompetitionResult($"l:{Code}:{DateTime.Now:yyyyMMdd}", mine.Score, mine.Rank == 1 && mine.Score > 0, DateTime.Now);
+            await Store.SaveAsync();
+            Celebrations.Add(_reward.LevelUp, _reward.NewMedals);
+            _ = Auth.SyncAsync();
+        }
+
+        StateHasChanged();
+    }
+
+    private void Update(Action change)
+    {
+        change();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _ticker?.Dispose();
+        if (_hub is not null) await _hub.DisposeAsync();
+    }
+}

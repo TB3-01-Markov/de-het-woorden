@@ -1,0 +1,33 @@
+@inject Browser Browser
+
+<div class="share-panel">
+    <div class="share-code">@Code</div>
+    <img class="qr" src="@CompetitionApi.QrUrl(Path)" alt="QR code to join @Code" width="180" height="180" />
+    <div class="share-url">@_url</div>
+    <div class="row">
+        <button class="btn" @onclick="CopyAsync">@(_copied ? "Copied!" : "Copy link")</button>
+        @if (_canShare)
+        {
+            <button class="btn" @onclick="ShareAsync">Share…</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "De of Het? — join my game";
+
+    private string _url = "";
+    private bool _canShare;
+    private bool _copied;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _url = await Browser.OriginAsync() + Path;
+        _canShare = await Browser.CanShareAsync();
+    }
+
+    private async Task CopyAsync() => _copied = await Browser.CopyAsync(_url);
+    private async Task ShareAsync() => await Browser.ShareAsync(Title, _url);
+}

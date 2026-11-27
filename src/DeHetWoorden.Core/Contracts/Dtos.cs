@@ -16,15 +16,17 @@ public sealed record ApiError(string Error, string? Suggestion = null);
 
 public sealed record JoinRequest(Guid PlayerId, string Nickname, int StatusLevel);
 
+/// <param name="PublicId">A per-room id that is safe to show to others (never the private player id).</param>
 public sealed record LeaderboardEntry(
-    int Rank, Guid PlayerId, string Nickname, int StatusLevel, int Score, int Correct, long TotalResponseMs, bool Finished);
+    int Rank, Guid PublicId, string Nickname, int StatusLevel, int Score, int Correct, long TotalResponseMs, bool Finished);
 
 // Challenge: everyone plays the same words whenever they like, until the room expires.
 
 public sealed record CreateChallengeRequest(Guid HostPlayerId, string? Topic, int WordCount, int DurationHours);
 public sealed record CreateChallengeResponse(string Code, DateTime ExpiresAt);
 public sealed record ChallengeInfo(string Code, string? Topic, int WordCount, DateTime ExpiresAt, bool IsExpired, int ParticipantCount, Guid HostPlayerId);
-public sealed record ChallengeJoinResponse(Guid ParticipantId, string Nickname, int NextIndex, int Score);
+/// <param name="ParticipantId">Secret: used to fetch words and answer. Keep it on this device.</param>
+public sealed record ChallengeJoinResponse(Guid ParticipantId, Guid PublicId, string Nickname, int NextIndex, int Score);
 public sealed record NextWordRequest(Guid ParticipantId);
 public sealed record NextWordResponse(bool Finished, int Index, int Total, string? Text);
 public sealed record ChallengeAnswerRequest(Guid ParticipantId, int Index, Article Article);
@@ -35,7 +37,7 @@ public sealed record ChallengeAnswerResponse(bool Correct, Article CorrectArticl
 public sealed record CreateLiveRequest(Guid HostPlayerId, string? Topic, int WordCount, int SecondsPerWord);
 public sealed record CreateLiveResponse(string Code, string HostToken);
 
-public sealed record LivePlayer(Guid PlayerId, string Nickname, int StatusLevel, int Score, bool Connected);
+public sealed record LivePlayer(Guid PublicId, string Nickname, int StatusLevel, int Score, bool Connected);
 public sealed record LiveQuestion(int Index, int Total, string Text, int SecondsPerWord, double SecondsLeft, int AnswerCount, int PlayerCount);
 public sealed record LiveReveal(int Index, Article Article, string WithArticle, int CorrectCount, int AnswerCount, IReadOnlyList<LeaderboardEntry> Top);
 public sealed record LivePersonalResult(int Index, bool Answered, bool Correct, int Points, int Score, int Rank, int Streak);
@@ -47,7 +49,7 @@ public sealed record LiveState(
     LiveQuestion? Question,
     LiveReveal? Reveal,
     IReadOnlyList<LeaderboardEntry>? Final);
-public sealed record LiveJoinResult(bool Ok, string? Error, string? Suggestion, string? Nickname, LiveState? State);
+public sealed record LiveJoinResult(bool Ok, string? Error, string? Suggestion, string? Nickname, Guid? PublicId, LiveState? State);
 
 /// <summary>Names of SignalR client methods the server calls.</summary>
 public static class LiveEvents

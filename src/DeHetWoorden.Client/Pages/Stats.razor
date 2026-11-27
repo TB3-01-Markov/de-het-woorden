@@ -1,0 +1,75 @@
+@page "/stats"
+@inject PlayerStore Store
+@inject WordService Words
+
+<PageTitle>Statistics — De of Het?</PageTitle>
+<h1>Your statistics</h1>
+
+<StatusCard Score="_state.TotalScore" />
+
+<div class="stat-grid">
+    <div><strong>@_state.LearnedCount() / @_wordCount</strong><span>words learned</span></div>
+    <div><strong>@(_accuracy is null ? "–" : $"{_accuracy:P0}")</strong><span>accuracy, last 7 days</span></div>
+    <div><strong>@_state.Stats.CurrentDayStreak</strong><span>days in a row (best @_state.Stats.BestDayStreak)</span></div>
+    <div><strong>@_state.Stats.BestStreak</strong><span>best streak</span></div>
+    <div><strong>@_state.Stats.BestBlitz</strong><span>best in 60 s</span></div>
+    <div><strong>@_state.Medals.Count / @Medals.All.Count</strong><span>medals</span></div>
+</div>
+
+<h2>Last 7 days</h2>
+<div class="week-chart" role="img" aria-label="Answers per day for the last 7 days">
+    @foreach (var (label, tally) in _week)
+    {
+        var height = _maxDay == 0 ? 0 : tally.Total * 100 / _maxDay;
+        var correctHeight = tally.Total == 0 ? 0 : tally.Correct * 100 / tally.Total;
+        <div class="day">
+            <div class="bar" style="height:@(height)%" title="@tally.Correct of @tally.Total correct">
+                <div class="bar-correct" style="height:@(correctHeight)%"></div>
+            </div>
+            <span class="small">@label</span>
+            <span class="small muted">@tally.Total</span>
+        </div>
+    }
+</div>
+<p class="small muted center"><span class="legend correct"></span> correct <span class="legend wrong"></span> wrong</p>
+
+<h2>Hardest words</h2>
+@if (_hardest.Count == 0)
+{
+    <p class="muted">No mistakes yet.</p>
+}
+else
+{
+    <ol class="hardest">
+        @foreach (var (word, mistakes) in _hardest)
+        {
+            <li><strong class="@word.Article.ToString().ToLowerInvariant()">@word.Article.ToString().ToLowerInvariant()</strong> @word.Text <span class="muted">— @mistakes× wrong</span></li>
+        }
+    </ol>
+    <a class="btn" href="train/mistakes">Practise my mistakes</a>
+}
+
+@code {
+    private PlayerState _state = null!;
+    private int _wordCount;
+    private double? _accuracy;
+    private List<(string Label, DayTally Tally)> _week = [];
+    private int _maxDay;
+    private IReadOnlyList<(Word Word, int Mistakes)> _hardest = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _state = Store.State;
+        var words = await Words.GetAsync();
+        _wordCount = words.Count;
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        _accuracy = _state.Accuracy(today, 7);
+        _week = Enumerable.Range(0, 7).Reverse()
+            .Select(i => today.AddDays(-i))
+            .Select(d => (d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture),
+                _state.Stats.Daily.GetValueOrDefault(d.ToString("yyyy-MM-dd")) ?? new DayTally()))
+            .ToList();
+        _maxDay = _week.Max(d => d.Tally.Total);
+        _hardest = _state.HardestWords(words, 10);
+    }
+}

@@ -1,0 +1,45 @@
+@page "/"
+@inject PlayerStore Store
+
+<PageTitle>De of Het? — Dutch article trainer</PageTitle>
+
+<h1 class="visually-hidden">De of Het?</h1>
+
+<StatusCard Score="Store.State.TotalScore" />
+
+<a class="btn primary huge" href="train/quick">Train — 20 words</a>
+
+<section>
+    <h2>More ways to practise</h2>
+    <div class="tiles">
+        <a class="tile" href="topics"><strong>By topic</strong><span>Food, home, work…</span></a>
+        <a class="tile" href="rules"><strong>By rule</strong><span>-je, -heid, -ing…</span></a>
+        <a class="tile" href="train/blitz"><strong>Beat the clock</strong><span>60 seconds</span></a>
+        <a class="tile @(_mistakes == 0 ? "disabled" : "")" href="@(_mistakes == 0 ? null : "train/mistakes")">
+            <strong>My mistakes</strong><span>@(_mistakes == 0 ? "No mistakes yet" : $"{_mistakes} words")</span>
+        </a>
+        <a class="tile" href="train/sentences"><strong>In a sentence</strong><span>de / het / deze / dit…</span></a>
+        <a class="tile" href="stats"><strong>Statistics</strong><span>@Store.State.LearnedCount() words learned</span></a>
+    </div>
+</section>
+
+<section>
+    <h2>Play with others</h2>
+    <div class="tiles">
+        <a class="tile" href="challenge/new"><strong>Challenge</strong><span>Send a link, play any time</span></a>
+        <a class="tile" href="live/new"><strong>Live game</strong><span>Everyone at once, on a big screen</span></a>
+        <a class="tile" href="compete"><strong>Join with a code</strong><span>e.g. HET-4821</span></a>
+    </div>
+</section>
+
+@if (Store.State.Stats.CurrentDayStreak > 1)
+{
+    <p class="muted center">🔥 @Store.State.Stats.CurrentDayStreak days in a row</p>
+}
+
+@code {
+    private int _mistakes;
+
+    protected override void OnInitialized() =>
+        _mistakes = Store.State.Words.Values.Count(p => p.WasEverMissed && !p.IsLearned);
+}

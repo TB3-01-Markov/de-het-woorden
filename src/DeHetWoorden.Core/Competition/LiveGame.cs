@@ -15,6 +15,7 @@ public enum LivePhase
 public sealed class LiveParticipant
 {
     public required Guid PlayerId { get; init; }
+    public Guid PublicId { get; } = Guid.NewGuid();
     public required string Nickname { get; init; }
     public int StatusLevel { get; set; }
     public int Score { get; set; }
@@ -73,47 +74,56 @@ public sealed class LiveGame
     {
         if (_kicked.Contains(playerId))
         {
-            return new LiveJoinResult(false, "You were removed from this game.", null, null, null);
+            return new LiveJoinResult(false, "You were removed from this game.", null, null, null, null);
         }
 
         // Reconnect: same device, same nickname, score kept.
         if (_players.TryGetValue(playerId, out var existing))
         {
             existing.Connected = true;
-            return new LiveJoinResult(true, null, null, existing.Nickname, Snapshot(now));
+            return new LiveJoinResult(true, null, null, existing.Nickname, existing.PublicId, Snapshot(now));
         }
 
         if (Phase == LivePhase.Finished)
         {
-            return new LiveJoinResult(false, "This game has ended.", null, null, null);
+            return new LiveJoinResult(false, "This game has ended.", null, null, null, null);
         }
 
         if (_players.Count >= MaxPlayers)
         {
-            return new LiveJoinResult(false, $"This game is full ({MaxPlayers} players).", null, null, null);
+            return new LiveJoinResult(false, $"This game is full ({MaxPlayers} players).", null, null, null, null);
         }
 
         var nick = Nicknames.Normalize(nickname);
         var error = Nicknames.Validate(nick);
         if (error is not null)
         {
-            return new LiveJoinResult(false, error, null, null, null);
+            return new LiveJoinResult(false, error, null, null, null, null);
         }
 
         var names = _players.Values.Select(p => p.Nickname).ToList();
         if (Nicknames.IsTaken(nick, names))
         {
-            return new LiveJoinResult(false, "This nickname is taken.", Nicknames.Suggest(nick, names), null, null);
+            return new LiveJoinResult(false, "This nickname is taken.", Nicknames.Suggest(nick, names), null, null, null);
         }
 
-        _players[playerId] = new LiveParticipant { PlayerId = playerId, Nickname = nick, StatusLevel = statusLevel };
-        return new LiveJoinResult(true, null, null, nick, Snapshot(now));
+        var participant = new LiveParticipant { PlayerId = playerId, Nickname = nick, StatusLevel = statusLevel };
+        _players[playerId] = participant;
+        return new LiveJoinResult(true, null, null, nick, participant.PublicId, Snapshot(now));
     }
 
-    public bool Kick(Guid playerId)
+    /// <summary>Removes a player by public id; they cannot join again from the same device.</summary>
+    public LiveParticipant? Kick(Guid publicId)
     {
-        _kicked.Add(playerId);
-        return _players.Remove(playerId);
+        var p = _players.Values.FirstOrDefault(x => x.PublicId == publicId);
+        if (p is null)
+        {
+            return null;
+        }
+
+        _kicked.Add(p.PlayerId);
+        _players.Remove(p.PlayerId);
+        return p;
     }
 
     public bool IsKicked(Guid playerId) => _kicked.Contains(playerId);
@@ -198,12 +208,12 @@ public sealed class LiveGame
 
     public IReadOnlyList<LeaderboardEntry> Leaderboard() =>
         Ranking.Rank(_players.Values.Select(p =>
-            (p.PlayerId, p.Nickname, p.StatusLevel, p.Score, p.Correct, p.TotalResponseMs, Phase == LivePhase.Finished)));
+            (p.PublicId, p.Nickname, p.StatusLevel, p.Score, p.Correct, p.TotalResponseMs, Phase == LivePhase.Finished)));
 
     public LivePersonalResult PersonalResult(Guid playerId)
     {
         var p = _players[playerId];
-        var rank = Leaderboard().First(e => e.PlayerId == playerId).Rank;
+        var rank = Leaderboard().First(e => e.PublicId == p.PublicId).Rank;
         return new LivePersonalResult(CurrentIndex, p.AnsweredIndex == CurrentIndex, p.LastCorrect, p.LastPoints, p.Score, rank, p.Streak);
     }
 
@@ -223,7 +233,7 @@ public sealed class LiveGame
         Phase.ToString(),
         Words.Count,
         _players.Values.OrderBy(p => p.Nickname, StringComparer.OrdinalIgnoreCase)
-            .Select(p => new LivePlayer(p.PlayerId, p.Nickname, p.StatusLevel, p.Score, p.Connected)).ToList(),
+            .Select(p => new LivePlayer(p.PublicId, p.Nickname, p.StatusLevel, p.Score, p.Connected)).ToList(),
         Question(now),
         Phase == LivePhase.Reveal ? _lastReveal : null,
         Phase == LivePhase.Finished ? Leaderboard() : null);

@@ -43,9 +43,9 @@ public class LiveGameTests
     public void KickedPlayer_CannotRejoin()
     {
         var game = Game();
-        game.Join(Anna, "Anna", 1, Now);
+        var publicId = game.Join(Anna, "Anna", 1, Now).PublicId!.Value;
 
-        game.Kick(Anna);
+        Assert.NotNull(game.Kick(publicId));
 
         Assert.False(game.Join(Anna, "Anna", 1, Now).Ok);
         Assert.Empty(game.Players);

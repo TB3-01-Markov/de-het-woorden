@@ -1,0 +1,324 @@
+@page "/train"
+@page "/train/{Mode}"
+@implements IAsyncDisposable
+@inject PlayerStore Store
+@inject WordService Words
+@inject Celebrations Celebrations
+@inject AuthService Auth
+@inject Browser Browser
+@inject NavigationManager Nav
+
+<PageTitle>@Title — De of Het?</PageTitle>
+
+@if (_session is null)
+{
+    <p class="muted">Loading…</p>
+}
+else if (_session.Items.Count == 0)
+{
+    <h1>@Title</h1>
+    <p>@EmptyMessage</p>
+    <a class="btn" href="">Back</a>
+}
+else if (_summary is not null)
+{
+    <div class="summary">
+        <h1>@(_summary.Perfect ? "Foutloos!" : "Session done")</h1>
+        <div class="summary-stats">
+            <div><strong>@_summary.Correct / @_summary.Answered</strong><span>correct</span></div>
+            <div><strong>@((_summary.Accuracy * 100).ToString("0"))%</strong><span>accuracy</span></div>
+            <div><strong>@_summary.BestStreak</strong><span>best streak</span></div>
+            <div><strong>+@_summary.Points</strong><span>points</span></div>
+        </div>
+        @if (_summary.NewBlitzRecord)
+        {
+            <p class="success">New personal record: @_summary.Correct words in 60 seconds!</p>
+        }
+        else if (_parsedMode == TrainingMode.Blitz)
+        {
+            <p class="muted">Personal record: @Store.State.Stats.BestBlitz</p>
+        }
+        @if (_summary.Mistakes.Count > 0)
+        {
+            <h2>Your mistakes</h2>
+            <ul class="mistakes">
+                @foreach (var w in _summary.Mistakes)
+                {
+                    <li><strong class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</strong> @w.Text <span class="muted">— @w.Translation</span></li>
+                }
+            </ul>
+        }
+        <div class="row">
+            <button class="btn primary" @onclick="RestartAsync">Again</button>
+            @if (_summary.Mistakes.Count > 0 && _parsedMode != TrainingMode.Mistakes)
+            {
+                <a class="btn" href="train/mistakes">Practise mistakes</a>
+            }
+            <a class="btn" href="">Home</a>
+        </div>
+    </div>
+}
+else if (_session.Current is { } item)
+{
+    <div class="trainer @(_flash)" tabindex="0" @ref="_trainer" @onkeydown="OnKeyAsync" @onkeydown:preventDefault="_preventKeys">
+        <div class="trainer-top">
+            <span class="muted">@Title</span>
+            @if (_parsedMode == TrainingMode.Blitz)
+            {
+                <span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @_secondsLeft s</span>
+            }
+            else
+            {
+                <span class="muted">@(_session.Index + 1) / @_session.Items.Count</span>
+            }
+            <span class="streak" title="Streak">🔥 @_session.Streak @(ScoreCalculator.StreakMultiplier(_session.Streak) > 1 ? $"×{ScoreCalculator.StreakMultiplier(_session.Streak)}" : "")</span>
+        </div>
+
+        <div class="word-card">
+            @if (item.Prompt is not null)
+            {
+                <div class="prompt">@((MarkupString)Highlight(_feedback is null ? item.Prompt : item.Solved))</div>
+            }
+            else
+            {
+                <div class="word">@(_feedback is null ? item.Word.Text : item.Word.WithArticle)</div>
+            }
+            @if (_canSpeak)
+            {
+                <button class="btn tiny ghost speak" title="Listen" @onclick="SpeakAsync">🔊</button>
+            }
+            @if (_pop is not null)
+            {
+                <div class="points-pop" @key="_popKey">@_pop</div>
+            }
+        </div>
+
+        @if (_feedback is { Correct: false } fb && _parsedMode != TrainingMode.Blitz)
+        {
+            <div class="feedback">
+                <p class="big"><strong>@fb.Item.Word.WithArticle</strong> — @fb.Item.Word.Translation</p>
+                @if (fb.Item.Word.Example is not null)
+                {
+                    <p class="muted"><em>@fb.Item.Word.Example</em></p>
+                }
+                @if (fb.Rule is not null)
+                {
+                    <p class="rule-hint">💡 @fb.Rule.Explanation</p>
+                }
+                <button class="btn primary" @onclick="NextAsync">Next (Enter)</button>
+            </div>
+        }
+        else
+        {
+            <AnswerButtons DeLabel="@item.DeLabel" HetLabel="@item.HetLabel" Disabled="_feedback is not null"
+                           Chosen="_chosen" Correct="@(_feedback is null ? null : item.Word.Article)" OnAnswer="AnswerAsync" />
+        }
+        <button class="btn ghost small stop" @onclick="StopAsync">Stop</button>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Mode { get; set; }
+    [SupplyParameterFromQuery] public string? Filter { get; set; }
+
+    private TrainingMode _parsedMode;
+    private TrainingSession? _session;
+    private SessionSummary? _summary;
+    private AnswerResult? _feedback;
+    private Article? _chosen;
+    private ElementReference _trainer;
+    private bool _focusPending;
+    private bool _canSpeak;
+    private bool _preventKeys = true;
+    private string _flash = "";
+    private string? _pop;
+    private int _popKey;
+    private DateTime _shownAt;
+    private int _secondsLeft = 60;
+    private CancellationTokenSource? _timerCts;
+    private bool _busy;
+
+    private string Title => _parsedMode switch
+    {
+        TrainingMode.Topic => $"Topic: {Filter}",
+        TrainingMode.Rule => $"Rule: {DeHetWoorden.Core.Words.Rules.Find(Filter)?.Title ?? Filter}",
+        TrainingMode.Mistakes => "My mistakes",
+        TrainingMode.Blitz => "Beat the clock",
+        TrainingMode.Sentences => "In a sentence",
+        _ => "Quick training"
+    };
+
+    private string EmptyMessage => _parsedMode == TrainingMode.Mistakes
+        ? "No mistakes to practise. Well done!"
+        : "There are no words for this selection.";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _parsedMode = Enum.TryParse<TrainingMode>(Mode, ignoreCase: true, out var m) ? m : TrainingMode.Quick;
+        _canSpeak = await Browser.CanSpeakAsync();
+        await StartAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        _timerCts?.Cancel();
+        var words = await Words.GetAsync();
+        var items = SessionPlanner.Plan(words, Store.State, _parsedMode, DateTime.Now, Random.Shared, Filter);
+        _session = new TrainingSession(Store.State, items, _parsedMode);
+        _summary = null;
+        _feedback = null;
+        _chosen = null;
+        _secondsLeft = 60;
+        ShowQuestion();
+        if (_parsedMode == TrainingMode.Blitz && items.Count > 0)
+        {
+            _ = RunTimerAsync((_timerCts = new CancellationTokenSource()).Token);
+        }
+    }
+
+    private Task RestartAsync() => StartAsync();
+
+    private void ShowQuestion()
+    {
+        _shownAt = DateTime.Now;
+        _focusPending = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPending && _session?.Current is not null && _summary is null)
+        {
+            _focusPending = false;
+            await Browser.FocusAsync(_trainer);
+        }
+    }
+
+    private async Task OnKeyAsync(KeyboardEventArgs e)
+    {
+        if (_session?.Current is null || _busy) return;
+
+        if (_feedback is { Correct: false } && (e.Key is "Enter" or " " or "ArrowRight" or "ArrowLeft"))
+        {
+            await NextAsync();
+        }
+        else if (_feedback is null && e.Key == "ArrowLeft")
+        {
+            await AnswerAsync(Article.De);
+        }
+        else if (_feedback is null && e.Key == "ArrowRight")
+        {
+            await AnswerAsync(Article.Het);
+        }
+    }
+
+    private async Task AnswerAsync(Article chosen)
+    {
+        if (_session is null || _feedback is not null || _busy || _session.IsFinished) return;
+        _busy = true;
+        try
+        {
+            _chosen = chosen;
+            var result = _session.Answer(chosen, DateTime.Now - _shownAt, DateTime.Now);
+            _feedback = result;
+            _flash = result.Correct ? "flash-ok" : "flash-bad";
+            var popPoints = result.Points + result.DailyBonus;
+            _pop = popPoints > 0 ? $"+{popPoints}" : null;
+            _popKey++;
+            if (!result.Correct) await Browser.VibrateAsync(120);
+            await Store.SaveAsync();
+            Celebrations.Add(result.LevelUp, result.NewMedals);
+
+            if (result.Correct || _parsedMode == TrainingMode.Blitz)
+            {
+                StateHasChanged();
+                await Task.Delay(result.Correct ? 450 : 900);
+                await NextAsync();
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task NextAsync()
+    {
+        if (_session is null || _summary is not null) return;
+        _feedback = null;
+        _chosen = null;
+        _flash = "";
+        _pop = null;
+        if (_session.IsFinished)
+        {
+            await FinishAsync();
+        }
+        else
+        {
+            ShowQuestion();
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task FinishAsync()
+    {
+        if (_session is null || _summary is not null) return;
+        _timerCts?.Cancel();
+        _summary = _session.Finish(DateTime.Now);
+        await Store.SaveAsync();
+        Celebrations.Add(null, _summary.NewMedals);
+        _ = Auth.SyncAsync();
+    }
+
+    private async Task StopAsync()
+    {
+        if (_session is null) return;
+        if (_session.Index == 0)
+        {
+            Nav.NavigateTo("");
+            return;
+        }
+
+        await FinishAsync();
+    }
+
+    private async Task RunTimerAsync(CancellationToken token)
+    {
+        try
+        {
+            while (_secondsLeft > 0)
+            {
+                await Task.Delay(1000, token);
+                _secondsLeft--;
+                await InvokeAsync(StateHasChanged);
+            }
+
+            await InvokeAsync(async () =>
+            {
+                await FinishAsync();
+                StateHasChanged();
+            });
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task SpeakAsync()
+    {
+        if (_session?.Current is { } item)
+        {
+            await Browser.SpeakAsync(_feedback is null ? item.Word.Text : item.Solved);
+            await Browser.FocusAsync(_trainer);
+        }
+    }
+
+    private static string Highlight(string prompt) =>
+        System.Net.WebUtility.HtmlEncode(prompt).Replace(SentencePrompts.Gap, "<span class=\"gap\">___</span>");
+
+    public ValueTask DisposeAsync()
+    {
+        _timerCts?.Cancel();
+        return ValueTask.CompletedTask;
+    }
+}

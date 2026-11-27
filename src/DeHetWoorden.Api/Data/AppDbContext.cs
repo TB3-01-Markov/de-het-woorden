@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace DeHetWoorden.Api.Data;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<IdentityUser>(options)
+{
+    public DbSet<WordEntity> Words => Set<WordEntity>();
+    public DbSet<ChallengeRoom> Challenges => Set<ChallengeRoom>();
+    public DbSet<ChallengeWord> ChallengeWords => Set<ChallengeWord>();
+    public DbSet<Participant> Participants => Set<Participant>();
+    public DbSet<Answer> Answers => Set<Answer>();
+    public DbSet<UserProgress> UserProgress => Set<UserProgress>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<WordEntity>(e =>
+        {
+            e.HasIndex(w => w.Text).IsUnique();
+            e.Property(w => w.Text).HasMaxLength(60).UseCollation("NOCASE");
+            e.Property(w => w.Article).HasConversion<string>().HasMaxLength(3);
+        });
+
+        builder.Entity<ChallengeRoom>(e =>
+        {
+            e.HasIndex(r => r.Code).IsUnique();
+            e.HasMany(r => r.Words).WithOne().HasForeignKey(w => w.RoomId);
+            e.HasMany(r => r.Participants).WithOne().HasForeignKey(p => p.RoomId);
+        });
+
+        builder.Entity<ChallengeWord>().Property(w => w.Article).HasConversion<string>().HasMaxLength(3);
+
+        builder.Entity<Participant>(e =>
+        {
+            e.HasIndex(p => new { p.RoomId, p.PlayerId }).IsUnique();
+            e.HasIndex(p => p.PublicId).IsUnique();
+        });
+
+        builder.Entity<Answer>().Property(a => a.Chosen).HasConversion<string>().HasMaxLength(3);
+
+        builder.Entity<UserProgress>().HasKey(p => p.UserId);
+    }
+}
