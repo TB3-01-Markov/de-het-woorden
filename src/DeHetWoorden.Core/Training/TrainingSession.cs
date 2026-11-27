@@ -1,0 +1,166 @@
+using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Player;
+using DeHetWoorden.Core.Scoring;
+using DeHetWoorden.Core.Words;
+
+namespace DeHetWoorden.Core.Training;
+
+public sealed record AnswerResult(
+    bool Correct,
+    TrainingItem Item,
+    int Points,
+    int Streak,
+    double Multiplier,
+    RuleInfo? Rule,
+    int DailyBonus,
+    Status? LevelUp,
+    IReadOnlyList<MedalUnlock> NewMedals);
+
+public sealed record SessionSummary(
+    TrainingMode Mode,
+    int Answered,
+    int Correct,
+    int Points,
+    int BestStreak,
+    IReadOnlyList<Word> Mistakes,
+    bool Perfect,
+    bool NewBlitzRecord,
+    IReadOnlyList<MedalUnlock> NewMedals)
+{
+    public double Accuracy => Answered == 0 ? 0 : (double)Correct / Answered;
+}
+
+/// <summary>
+/// Runs one training session and applies its effects to the player: word progress,
+/// points, statistics, daily bonus, statuses and medals.
+/// </summary>
+public sealed class TrainingSession
+{
+    private readonly PlayerState _player;
+    private readonly List<Word> _mistakes = [];
+    private bool _started;
+    private SessionSummary? _summary;
+
+    public TrainingSession(PlayerState player, IReadOnlyList<TrainingItem> items, TrainingMode mode)
+    {
+        _player = player;
+        Items = items;
+        Mode = mode;
+    }
+
+    public IReadOnlyList<TrainingItem> Items { get; }
+    public TrainingMode Mode { get; }
+    public int Index { get; private set; }
+    public int Streak { get; private set; }
+    public int BestStreak { get; private set; }
+    public int Correct { get; private set; }
+    public int Points { get; private set; }
+
+    public bool IsFinished => _summary is not null || Index >= Items.Count;
+    public TrainingItem? Current => Index < Items.Count ? Items[Index] : null;
+
+    public AnswerResult Answer(Article chosen, TimeSpan responseTime, DateTime now)
+    {
+        var item = Current ?? throw new InvalidOperationException("The session is finished.");
+        if (_summary is not null)
+        {
+            throw new InvalidOperationException("The session is finished.");
+        }
+
+        var stats = _player.Stats;
+        var dailyBonus = 0;
+        if (!_started)
+        {
+            _started = true;
+            dailyBonus = DailyRewards.Apply(stats, DateOnly.FromDateTime(now));
+            if (dailyBonus > 0 && now.Hour < 8)
+            {
+                stats.EarlyBirdSessions++;
+            }
+        }
+
+        var word = item.Word;
+        var progress = _player.ProgressFor(word.Text);
+        var wasMissedBefore = progress.WasEverMissed;
+        var correct = chosen == word.Article;
+
+        Streak = correct ? Streak + 1 : 0;
+        BestStreak = Math.Max(BestStreak, Streak);
+        var points = ScoreCalculator.Calculate(correct, responseTime, Streak, wasMissedBefore);
+        progress.RecordAnswer(correct, now);
+
+        stats.TotalAnswers++;
+        stats.BestStreak = Math.Max(stats.BestStreak, Streak);
+        var dayKey = now.ToString("yyyy-MM-dd");
+        if (!stats.Daily.TryGetValue(dayKey, out var tally))
+        {
+            tally = new DayTally();
+            stats.Daily[dayKey] = tally;
+        }
+
+        tally.Total++;
+        if (correct)
+        {
+            Correct++;
+            stats.TotalCorrect++;
+            tally.Correct++;
+            if (word.RuleTag is not null)
+            {
+                stats.CorrectByRule[word.RuleTag] = stats.CorrectByRule.GetValueOrDefault(word.RuleTag) + 1;
+            }
+        }
+        else
+        {
+            _mistakes.Add(word);
+        }
+
+        var levelUp = AddScore(points + dailyBonus);
+        Points += points + dailyBonus;
+        _player.UpdatedAt = now;
+        Index++;
+
+        return new AnswerResult(
+            correct, item, points, Streak, ScoreCalculator.StreakMultiplier(Streak),
+            Rules.Find(word.RuleTag), dailyBonus, levelUp, Medals.Evaluate(_player));
+    }
+
+    /// <summary>Ends the session (also early, e.g. when the Blitz timer runs out). Safe to call twice.</summary>
+    public SessionSummary Finish(DateTime now)
+    {
+        if (_summary is not null)
+        {
+            return _summary;
+        }
+
+        var answered = Index;
+        var perfect = Mode != TrainingMode.Blitz
+                      && answered >= SessionPlanner.DefaultSessionSize
+                      && answered == Items.Count
+                      && _mistakes.Count == 0;
+        if (perfect)
+        {
+            _player.Stats.PerfectSessions++;
+        }
+
+        var newBlitzRecord = false;
+        if (Mode == TrainingMode.Blitz && Correct > _player.Stats.BestBlitz)
+        {
+            _player.Stats.BestBlitz = Correct;
+            newBlitzRecord = true;
+        }
+
+        _player.UpdatedAt = now;
+        _summary = new SessionSummary(
+            Mode, answered, Correct, Points, BestStreak,
+            _mistakes.DistinctBy(w => w.Text).ToList(), perfect, newBlitzRecord, Medals.Evaluate(_player));
+        return _summary;
+    }
+
+    private Status? AddScore(int points)
+    {
+        var before = StatusLevels.For(_player.TotalScore);
+        _player.TotalScore += points;
+        var after = StatusLevels.For(_player.TotalScore);
+        return after.Level > before.Level ? after : null;
+    }
+}
