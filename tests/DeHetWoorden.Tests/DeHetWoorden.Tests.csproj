@@ -6,6 +6,9 @@
     <Nullable>enable</Nullable>
 
     <IsPackable>false</IsPackable>
+    <!-- Never part of a published app (hosting platforms publish the whole solution). -->
+    <IsPublishable>false</IsPublishable>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 

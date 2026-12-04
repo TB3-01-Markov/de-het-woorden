@@ -11,6 +11,11 @@
     ship the .NET runtime with the app, so it also starts in containers without .NET installed.
     Local development on Windows and `dotnet build` / `dotnet test` are not affected.
   -->
+  <!-- Restore the linux-x64 assets up front: some platforms restore the solution first and publish with no-restore. -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true' And '$(OS)' != 'Windows_NT' And '$(RuntimeIdentifier)' == ''">
     <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
