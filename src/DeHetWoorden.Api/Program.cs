@@ -5,7 +5,14 @@ using DeHetWoorden.Api.Live;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+// Hosting platforms may start the published app from another folder (e.g. /app instead of /app/out).
+// When the published wwwroot sits next to the app, use that folder as content root so the site is found.
+var appFolder = AppContext.BaseDirectory;
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = Directory.Exists(Path.Combine(appFolder, "wwwroot")) ? appFolder : null
+});
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=dehetwoorden.db"));
