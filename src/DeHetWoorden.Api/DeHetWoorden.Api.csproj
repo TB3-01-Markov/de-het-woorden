@@ -6,6 +6,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!--
+    Publishing on Linux (hosting platforms that build from source, e.g. velixir):
+    ship the .NET runtime with the app, so it also starts in containers without .NET installed.
+    Local development on Windows and `dotnet build` / `dotnet test` are not affected.
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true' And '$(OS)' != 'Windows_NT' And '$(RuntimeIdentifier)' == ''">
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <!-- No dependency on the ICU library of the container image. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="8.0.34" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.34" />
