@@ -15,6 +15,7 @@ public class ScoreCalculatorTests
     [InlineData(2.0, 10)] // bonus window ends at 2 s
     [InlineData(1.0, 13)] // 10 + ceil(2.5)
     [InlineData(0.0, 15)] // full bonus
+    [InlineData(-3.0, 15)] // device clock went back: still at most the full bonus
     public void CorrectAnswer_AddsSpeedBonus(double seconds, int expected) =>
         Assert.Equal(expected, ScoreCalculator.Calculate(true, Seconds(seconds), streak: 1, wasMissedBefore: false));
 

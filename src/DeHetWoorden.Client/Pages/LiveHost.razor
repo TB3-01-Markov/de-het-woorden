@@ -61,7 +61,7 @@
             @foreach (var p in _state.Players)
             {
                 <span class="chip @(p.Connected ? "" : "offline")">
-                    <StatusIcon Icon="@(StatusLevels.All.FirstOrDefault(s => s.Level == p.StatusLevel)?.Icon ?? "sprout")" Size="18" />
+                    <StatusIcon Icon="@StatusLevels.IconFor(p.StatusLevel)" Size="18" />
                     @p.Nickname
                     <button class="chip-x" title="@L["board.remove", p.Nickname]" @onclick="() => KickAsync(p.PublicId)">✕</button>
                 </span>

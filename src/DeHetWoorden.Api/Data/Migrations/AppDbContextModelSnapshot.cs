@@ -168,6 +168,9 @@ namespace DeHetWoorden.Api.Data.Migrations
                     b.HasIndex("PublicId")
                         .IsUnique();
 
+                    b.HasIndex("RoomId", "Nickname")
+                        .IsUnique();
+
                     b.HasIndex("RoomId", "PlayerId")
                         .IsUnique();
 

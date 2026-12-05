@@ -3,6 +3,7 @@ using DeHetWoorden.Core.Competition;
 using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Scoring;
 using DeHetWoorden.Core.Words;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace DeHetWoorden.Api.Endpoints;
@@ -11,7 +12,7 @@ namespace DeHetWoorden.Api.Endpoints;
 public static class ChallengeEndpoints
 {
     public const int MaxParticipants = 200;
-    private static readonly int[] AllowedWordCounts = [10, 20, 30];
+    private const int SqliteUniqueConstraint = 2067; // SQLITE_CONSTRAINT_UNIQUE
     private static readonly int[] AllowedDurations = [1, 24, 168];
 
     public static void MapChallengeEndpoints(this IEndpointRouteBuilder app)
@@ -20,7 +21,7 @@ public static class ChallengeEndpoints
 
         group.MapPost("", async (CreateChallengeRequest request, AppDbContext db, TimeProvider clock) =>
         {
-            if (!AllowedWordCounts.Contains(request.WordCount))
+            if (!CompetitionSettings.WordCounts.Contains(request.WordCount))
                 return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Word count must be 10, 20 or 30."));
             if (!AllowedDurations.Contains(request.DurationHours))
                 return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Duration must be 1, 24 or 168 hours."));
@@ -67,13 +68,11 @@ public static class ChallengeEndpoints
             var room = await FindRoomAsync(db, code);
             if (room is null) return Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound));
 
-            var existing = await db.Participants.FirstOrDefaultAsync(p => p.RoomId == room.Id && p.PlayerId == request.PlayerId);
-            if (existing is not null)
-            {
-                return existing.IsKicked
-                    ? Results.Json(ApiError.For(ErrorCodes.Removed), statusCode: StatusCodes.Status403Forbidden)
-                    : Results.Ok(new ChallengeJoinResponse(existing.Id, existing.PublicId, existing.Nickname, existing.NextIndex, existing.Score));
-            }
+            // One read, so "already joined" and "nickname taken" see the same moment:
+            // a double tap must not look like a taken nickname.
+            var participants = await db.Participants.Where(p => p.RoomId == room.Id).ToListAsync();
+            var existing = participants.FirstOrDefault(p => p.PlayerId == request.PlayerId);
+            if (existing is not null) return Rejoin(existing);
 
             var now = clock.GetUtcNow().UtcDateTime;
             if (now >= room.ExpiresAt) return Results.Json(ApiError.For(ErrorCodes.ChallengeEnded), statusCode: StatusCodes.Status410Gone);
@@ -82,7 +81,7 @@ public static class ChallengeEndpoints
             var error = Nicknames.Validate(nick);
             if (error is not null) return Results.BadRequest(ApiError.For(error));
 
-            var names = await db.Participants.Where(p => p.RoomId == room.Id).Select(p => p.Nickname).ToListAsync();
+            var names = participants.Select(p => p.Nickname).ToList();
             if (names.Count >= MaxParticipants) return Results.BadRequest(ApiError.For(ErrorCodes.ChallengeFull));
             if (Nicknames.IsTaken(nick, names))
                 return Results.Conflict(ApiError.For(ErrorCodes.NicknameTaken, Nicknames.Suggest(nick, names)));
@@ -93,8 +92,25 @@ public static class ChallengeEndpoints
                 StatusLevel = Math.Clamp(request.StatusLevel, 1, StatusLevels.All.Count), JoinedAt = now
             };
             db.Participants.Add(participant);
-            await db.SaveChangesAsync();
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: SqliteUniqueConstraint })
+            {
+                // Another join with this device or this nickname was saved at the same moment (double tap, two players).
+                db.ChangeTracker.Clear();
+                var winner = await db.Participants.FirstOrDefaultAsync(p => p.RoomId == room.Id && p.PlayerId == request.PlayerId);
+                if (winner is not null) return Rejoin(winner);
+                names = await db.Participants.Where(p => p.RoomId == room.Id).Select(p => p.Nickname).ToListAsync();
+                return Results.Conflict(ApiError.For(ErrorCodes.NicknameTaken, Nicknames.Suggest(nick, names)));
+            }
+
             return Results.Ok(new ChallengeJoinResponse(participant.Id, participant.PublicId, nick, 0, 0));
+
+            static IResult Rejoin(Participant p) => p.IsKicked
+                ? Results.Json(ApiError.For(ErrorCodes.Removed), statusCode: StatusCodes.Status403Forbidden)
+                : Results.Ok(new ChallengeJoinResponse(p.Id, p.PublicId, p.Nickname, p.NextIndex, p.Score));
         }).RequireRateLimiting(RateLimitSetup.JoinRoom);
 
         group.MapPost("/{code}/next", async (string code, NextWordRequest request, AppDbContext db, TimeProvider clock) =>
@@ -168,8 +184,7 @@ public static class ChallengeEndpoints
                 return Results.Conflict(ApiError.For(ErrorCodes.AlreadyAnswered));
             }
 
-            var withArticle = $"{word.Article.ToString().ToLowerInvariant()} {word.Text}";
-            return Results.Ok(new ChallengeAnswerResponse(correct, word.Article, withArticle, points, participant.Score, participant.Streak, finished));
+            return Results.Ok(new ChallengeAnswerResponse(correct, word.Article, Word.Format(word.Article, word.Text), points, participant.Score, participant.Streak, finished));
         });
 
         group.MapGet("/{code}/leaderboard", async (string code, AppDbContext db) =>

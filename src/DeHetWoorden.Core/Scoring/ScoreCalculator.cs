@@ -29,7 +29,7 @@ public static class ScoreCalculator
         return wasMissedBefore ? total + ComebackBonus : total;
     }
 
-    /// <summary>Linear bonus: 5 at 0 s, 0 at 2 s or slower.</summary>
+    /// <summary>Linear bonus: 5 at 0 s, 0 at 2 s or slower. A negative time (device clock changed) counts as 0 s.</summary>
     public static int SpeedBonus(TimeSpan responseTime)
     {
         if (responseTime >= SpeedBonusWindow)
@@ -38,7 +38,7 @@ public static class ScoreCalculator
         }
 
         var fractionLeft = 1 - responseTime / SpeedBonusWindow;
-        return (int)Math.Ceiling(MaxSpeedBonus * Math.Max(0, fractionLeft));
+        return (int)Math.Ceiling(MaxSpeedBonus * Math.Clamp(fractionLeft, 0, 1));
     }
 
     public static double StreakMultiplier(int streak) => streak switch

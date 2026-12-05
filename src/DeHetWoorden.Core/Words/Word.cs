@@ -22,7 +22,10 @@ public sealed record Word(
     string? TranslationUk = null)
 {
     /// <summary>The noun with its article, e.g. "het huis".</summary>
-    public string WithArticle => $"{Article.ToString().ToLowerInvariant()} {Text}";
+    public string WithArticle => Format(Article, Text);
+
+    /// <summary>"het" + "huis" → "het huis".</summary>
+    public static string Format(Article article, string text) => $"{article.ToString().ToLowerInvariant()} {text}";
 
     /// <summary>
     /// The translation for a language code (en, nl, fr, ru, uk). Dutch gets none (full immersion);

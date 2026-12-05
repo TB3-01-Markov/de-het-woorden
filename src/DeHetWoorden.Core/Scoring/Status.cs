@@ -15,6 +15,9 @@ public static class StatusLevels
         new(6, "De Grote Het-Held", 40_000, "windmill")
     ];
 
+    /// <summary>Icon of a status level; unknown levels get the first icon.</summary>
+    public static string IconFor(int level) => All.FirstOrDefault(s => s.Level == level)?.Icon ?? All[0].Icon;
+
     public static Status For(int totalScore) =>
         All.Last(s => totalScore >= s.MinScore);
 

@@ -36,6 +36,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         builder.Entity<Participant>(e =>
         {
             e.HasIndex(p => new { p.RoomId, p.PlayerId }).IsUnique();
+
+            // Nicknames are unique per room, ignoring case. The migration creates this index with
+            // COLLATE NOCASE (folds ASCII letters only; the endpoint also compares case-insensitively
+            // for all letters before saving). An index collation avoids rebuilding the table.
+            e.HasIndex(p => new { p.RoomId, p.Nickname }).IsUnique();
             e.HasIndex(p => p.PublicId).IsUnique();
 
             // Two requests for the same word must not both be accepted: an update only succeeds

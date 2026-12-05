@@ -19,7 +19,7 @@
 
     <span class="label">@L["form.wordCount"]</span>
     <div class="segmented">
-        @foreach (var n in new[] { 10, 20, 30 })
+        @foreach (var n in CompetitionSettings.WordCounts)
         {
             <button type="button" class="@(_count == n ? "active" : "")" @onclick="() => _count = n">@n</button>
         }

@@ -8,7 +8,7 @@
             <tr class="@(e.PublicId == OwnPublicId ? "own" : "")">
                 <td>@RankLabel(e.Rank)</td>
                 <td class="player">
-                    <StatusIcon Icon="@StatusIconFor(e.StatusLevel)" Size="20" />
+                    <StatusIcon Icon="@StatusLevels.IconFor(e.StatusLevel)" Size="20" />
                     <span>@e.Nickname</span>
                     @if (ShowFinished && !e.Finished) { <span class="muted small">@L["board.playing"]</span> }
                 </td>
@@ -34,7 +34,4 @@
     [Parameter] public EventCallback<LeaderboardEntry> OnRemove { get; set; }
 
     private static string RankLabel(int rank) => rank switch { 1 => "🥇", 2 => "🥈", 3 => "🥉", _ => rank.ToString() };
-
-    private static string StatusIconFor(int level) =>
-        StatusLevels.All.FirstOrDefault(s => s.Level == level)?.Icon ?? StatusLevels.All[0].Icon;
 }

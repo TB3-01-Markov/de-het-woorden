@@ -70,8 +70,9 @@ public sealed class AuthService(HttpClient http, Browser browser, PlayerStore st
             Changed?.Invoke();
             return true;
         }
-        catch (HttpRequestException)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException)
         {
+            // Offline, a timeout, or a proxy page instead of JSON: try again at the next sync.
             return false;
         }
     }

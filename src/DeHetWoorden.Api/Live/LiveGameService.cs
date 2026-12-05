@@ -109,7 +109,6 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
         return accepted;
     }
 
-    /// <returns>The connection ids of the removed player, to tell them and drop them from the group.</returns>
     public async Task KickAsync(string code, string hostToken, Guid publicId)
     {
         var game = RequireHost(code, hostToken);

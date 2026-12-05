@@ -134,6 +134,44 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task ParallelJoinsWithTheSameNickname_OnlyOneGetsIt()
+    {
+        // REVIEW.md item 11: without a unique index all of them could join as "Anna".
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1))).Code;
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+                _http.PostAsJsonAsync($"/api/challenges/{code}/join", new JoinRequest(Guid.NewGuid(), i % 2 == 0 ? "Anna" : "anna", 1))));
+
+            Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+            foreach (var conflict in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+            {
+                Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+                var error = (await conflict.Content.ReadFromJsonAsync<ApiError>())!;
+                Assert.Equal(ErrorCodes.NicknameTaken, error.Code);
+                Assert.NotNull(error.Suggestion);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DoubleTapOnJoin_GivesTheSameParticipant()
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1))).Code;
+            var request = new JoinRequest(Guid.NewGuid(), "Anna", 1);
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => _http.PostAsJsonAsync($"/api/challenges/{code}/join", request)));
+
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+            var ids = await Task.WhenAll(responses.Select(r => r.Content.ReadFromJsonAsync<ChallengeJoinResponse>()));
+            Assert.Single(ids.Select(j => j!.ParticipantId).Distinct());
+        }
+    }
+
+    [Fact]
     public async Task InvalidSettings_AreRejected()
     {
         var response = await _http.PostAsJsonAsync("/api/challenges", new CreateChallengeRequest(null, 7, 24));
