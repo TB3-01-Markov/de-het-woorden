@@ -16,6 +16,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_dbPath}");
         builder.UseSetting("Admin:Email", AdminEmail);
         builder.UseSetting("Admin:Password", AdminPassword);
+        builder.UseSetting("RateLimits:Enabled", "false"); // tests create many rooms from one address
     }
 
     protected override void Dispose(bool disposing)

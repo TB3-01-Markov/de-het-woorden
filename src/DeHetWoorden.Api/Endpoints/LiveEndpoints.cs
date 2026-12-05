@@ -21,8 +21,11 @@ public static class LiveEndpoints
             if (words.Count == 0)
                 return Results.BadRequest(new ApiError("No words for this topic."));
 
-            return Results.Ok(games.Create(words, request.SecondsPerWord));
-        });
+            var created = games.Create(words, request.SecondsPerWord);
+            return created is null
+                ? Results.Json(new ApiError("Too many live games right now. Please try again later."), statusCode: StatusCodes.Status503ServiceUnavailable)
+                : Results.Ok(created);
+        }).RequireRateLimiting(RateLimitSetup.CreateRoom);
 
         app.MapGet("/api/live/{code}", (string code, LiveGameService games) =>
         {

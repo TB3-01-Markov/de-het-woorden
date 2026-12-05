@@ -86,6 +86,14 @@ The password needs at least 8 characters with a digit and a lower-case letter. L
 with these credentials. Because the account exists before anyone can register, nobody else can claim
 the admin e-mail; if someone registered it earlier, the configured password replaces theirs.
 
+### Rate limits
+
+Public endpoints are limited per client IP (section `RateLimits` in `appsettings.json`): creating rooms,
+joining rooms and the account endpoints, plus a maximum number of live games in memory. The defaults
+leave room for a whole class behind one school IP. Behind a proxy the client IP is taken from
+`X-Forwarded-For`; if the host does not send that header, all visitors share one limit, so raise the
+values or set `RateLimits__Enabled=false`.
+
 ## Word list
 
 `src/DeHetWoorden.Core/Data/words.csv`, semicolon-separated: `text;article;translation;example;topic;rule`.

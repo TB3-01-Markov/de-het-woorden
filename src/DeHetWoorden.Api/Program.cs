@@ -20,6 +20,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LiveGameService>();
 builder.Services.AddSignalR();
 builder.AddAppAuth();
+builder.AddAppRateLimiting();
 
 builder.Services.AddOpenApi(); // built-in OpenAPI document (.NET 9+), served at /openapi/v1.json
 
@@ -38,15 +39,18 @@ if (app.Environment.IsDevelopment())
     app.UseWebAssemblyDebugging();
 }
 
+app.UseForwardedHeaders();
+
 // The API also serves the Blazor WebAssembly client.
 app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
-app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>();
+app.MapGroup("/api/auth").MapIdentityApi<IdentityUser>().RequireRateLimiting(RateLimitSetup.Auth);
 app.MapWordEndpoints();
 app.MapChallengeEndpoints();
 app.MapLiveEndpoints();

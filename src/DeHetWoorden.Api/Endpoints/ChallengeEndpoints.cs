@@ -49,7 +49,7 @@ public static class ChallengeEndpoints
             db.Challenges.Add(room);
             await db.SaveChangesAsync();
             return Results.Ok(new CreateChallengeResponse(code, room.ExpiresAt, hostToken));
-        });
+        }).RequireRateLimiting(RateLimitSetup.CreateRoom);
 
         group.MapGet("/{code}", async (string code, AppDbContext db, TimeProvider clock) =>
         {
@@ -95,7 +95,7 @@ public static class ChallengeEndpoints
             db.Participants.Add(participant);
             await db.SaveChangesAsync();
             return Results.Ok(new ChallengeJoinResponse(participant.Id, participant.PublicId, nick, 0, 0));
-        });
+        }).RequireRateLimiting(RateLimitSetup.JoinRoom);
 
         group.MapPost("/{code}/next", async (string code, NextWordRequest request, AppDbContext db, TimeProvider clock) =>
         {

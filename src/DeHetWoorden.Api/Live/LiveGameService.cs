@@ -11,7 +11,7 @@ namespace DeHetWoorden.Api.Live;
 /// Keeps live games in memory and runs their timers. Every change to a <see cref="LiveGame"/>
 /// happens under a lock on that game; broadcasts happen outside the lock.
 /// </summary>
-public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock, ILogger<LiveGameService> logger)
+public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock, RateLimitOptions limits, ILogger<LiveGameService> logger)
 {
     public static readonly TimeSpan RevealDuration = TimeSpan.FromSeconds(4);
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(6);
@@ -26,9 +26,15 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
 
     public static string RoomGroup(string code) => "live:" + code.ToUpperInvariant();
 
-    public CreateLiveResponse Create(IReadOnlyList<Word> words, int secondsPerWord)
+    /// <returns>The new game, or null when the limit of games running at the same time is reached.</returns>
+    public CreateLiveResponse? Create(IReadOnlyList<Word> words, int secondsPerWord)
     {
         RemoveOldGames();
+        if (_games.Values.Count(g => g.Phase != LivePhase.Finished) >= limits.MaxLiveGames)
+        {
+            return null;
+        }
+
         var code = RoomCodes.Generate(Random.Shared, c => _games.ContainsKey(c));
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         _games[code] = new LiveGame(code, token, words, secondsPerWord) { CreatedAt = Now };
