@@ -11,12 +11,7 @@
         <NavLink href="medals">@L["nav.medals"]</NavLink>
         <NavLink href="account">@(Auth.IsLoggedIn ? L["nav.account"] : L["nav.login"])</NavLink>
     </nav>
-    <select class="lang-select" aria-label="@L["lang.label"]" title="@L["lang.label"]" value="@L.Language" @onchange="ChangeLanguageAsync">
-        @foreach (var lang in Loc.Languages)
-        {
-            <option value="@lang.Code">@lang.Code.ToUpperInvariant() · @lang.Name</option>
-        }
-    </select>
+    <LanguagePicker />
     @if (_state is not null)
     {
         <a class="mini-status" href="stats" title="@L["nav.stats"]">
@@ -49,8 +44,6 @@
         Store.Changed += Refresh;
         Auth.Changed += Refresh;
     }
-
-    private Task ChangeLanguageAsync(ChangeEventArgs e) => L.SetLanguageAsync(e.Value?.ToString() ?? "en");
 
     private void Refresh()
     {

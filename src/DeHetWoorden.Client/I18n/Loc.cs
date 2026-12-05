@@ -5,7 +5,10 @@ using Microsoft.JSInterop;
 
 namespace DeHetWoorden.Client.I18n;
 
-public sealed record LanguageOption(string Code, string Name, string Culture);
+/// <param name="Code">ISO 639-1 language code, used internally (uk = Ukrainian).</param>
+/// <param name="Label">Short label shown in the picker (UA for Ukrainian, so it is not read as "United Kingdom").</param>
+/// <param name="Flag">Flag drawn next to the label.</param>
+public sealed record LanguageOption(string Code, string Label, string Name, string Culture, string Flag);
 
 /// <summary>
 /// Interface language: texts from <see cref="Texts"/>, plural forms and the .NET culture (dates, numbers).
@@ -17,16 +20,18 @@ public sealed class Loc(IJSRuntime js)
 
     public static readonly IReadOnlyList<LanguageOption> Languages =
     [
-        new("en", "English", "en-GB"),
-        new("nl", "Nederlands", "nl-BE"),
-        new("fr", "Français", "fr-BE"),
-        new("ru", "Русский", "ru-RU"),
-        new("uk", "Українська", "uk-UA"),
+        new("en", "EN", "English", "en-GB", "gb"),
+        new("nl", "NL", "Nederlands", "nl-BE", "nl"),
+        new("fr", "FR", "Français", "fr-BE", "fr"),
+        new("ru", "RU", "Русский", "ru-RU", "ru"),
+        new("uk", "UA", "Українська", "uk-UA", "ua"),
     ];
 
     private int _index;
 
     public string Language => Languages[_index].Code;
+
+    public LanguageOption Current => Languages[_index];
 
     /// <summary>Reads the saved language (or the browser's) and applies its culture. Call once at startup.</summary>
     public async Task InitializeAsync()
