@@ -1,3 +1,14 @@
+// When a new version of the app has been deployed, the service worker installs it in the
+// background and takes over; reload once so the page runs the new version.
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloading) return;
+        reloading = true;
+        location.reload();
+    });
+}
+
 // Small browser helpers called from Blazor (JS interop).
 window.dhw = {
     get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },

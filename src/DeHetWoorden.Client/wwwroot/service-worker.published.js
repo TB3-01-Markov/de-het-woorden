@@ -25,6 +25,10 @@ async function onInstall(event) {
         .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
         .map(asset => new Request(asset.url, { integrity: asset.hash, cache: 'no-cache' }));
     await caches.open(cacheName).then(cache => cache.addAll(assetsRequests));
+
+    // A new version takes over right away instead of waiting until every tab is closed.
+    // The page reloads itself when that happens (see js/app.js).
+    await self.skipWaiting();
 }
 
 async function onActivate(event) {
@@ -35,6 +39,9 @@ async function onActivate(event) {
     await Promise.all(cacheKeys
         .filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName)
         .map(key => caches.delete(key)));
+
+    // Start controlling open pages immediately.
+    await self.clients.claim();
 }
 
 async function onFetch(event) {
