@@ -67,7 +67,16 @@ dotnet test                                      # unit + integration tests
 dotnet run --project src/DeHetWoorden.Api        # app + API on http://localhost:5xxx
 ```
 
-The SQLite database (`dehetwoorden.db`) is created and filled with the starter word list on first run.
+The SQLite database (`dehetwoorden.db`) is created with EF Core migrations and filled with the starter
+word list on first run. After changing the data model, add a migration:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/DeHetWoorden.Api --output-dir Data/Migrations
+```
+
+A database created by an older version (before migrations) is not upgraded: the app stops with a
+message asking to delete the file, and a new one is created on the next start.
 
 ### Admin page
 
@@ -102,7 +111,6 @@ It seeds the database on first run; after that the admin page manages the words.
 ## Ideas for later
 
 - More words (A2–B1 frequency list) and translations into other languages
-- EF Core migrations instead of `EnsureCreated`
 - Deployment to Azure App Service with a GitHub Actions workflow
 
 User stories and acceptance criteria: [docs/user-stories.md](docs/user-stories.md).
