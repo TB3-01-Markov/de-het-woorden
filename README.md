@@ -60,7 +60,7 @@ and covered by unit tests.
 
 ## Getting started
 
-Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download).
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) (LTS, supported until November 2028).
 
 ```bash
 dotnet test                                      # unit + integration tests

@@ -21,8 +21,7 @@ builder.Services.AddSingleton<LiveGameService>();
 builder.Services.AddSignalR();
 builder.AddAppAuth();
 
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddOpenApi(); // built-in OpenAPI document (.NET 9+), served at /openapi/v1.json
 
 var app = builder.Build();
 
@@ -34,8 +33,8 @@ using (var scope = app.Services.CreateScope())
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "De of Het? API"));
     app.UseWebAssemblyDebugging();
 }
 
