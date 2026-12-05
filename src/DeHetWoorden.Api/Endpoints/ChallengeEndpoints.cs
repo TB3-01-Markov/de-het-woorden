@@ -115,7 +115,15 @@ public static class ChallengeEndpoints
             {
                 participant.IssuedIndex = participant.NextIndex;
                 participant.IssuedAt = now;
-                await db.SaveChangesAsync();
+                try
+                {
+                    await db.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // An answer for the previous word was saved at the same moment.
+                    return Results.Conflict(new ApiError("Please try again."));
+                }
             }
 
             return Results.Ok(new NextWordResponse(false, participant.NextIndex, words.Count, words[participant.NextIndex].Text));
@@ -150,7 +158,15 @@ public static class ChallengeEndpoints
                 ParticipantId = participant.Id, Index = request.Index, Chosen = request.Article, IsCorrect = correct,
                 ResponseMs = (int)Math.Min(int.MaxValue, responseTime.TotalMilliseconds), Points = points, AnsweredAt = now
             });
-            await db.SaveChangesAsync();
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // The same answer arrived twice at the same time (double tap, retry): only the first counts.
+                return Results.Conflict(new ApiError("This answer was already received."));
+            }
 
             var withArticle = $"{word.Article.ToString().ToLowerInvariant()} {word.Text}";
             return Results.Ok(new ChallengeAnswerResponse(correct, word.Article, withArticle, points, participant.Score, participant.Streak, finished));

@@ -37,6 +37,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
         {
             e.HasIndex(p => new { p.RoomId, p.PlayerId }).IsUnique();
             e.HasIndex(p => p.PublicId).IsUnique();
+
+            // Two requests for the same word must not both be accepted: an update only succeeds
+            // if NextIndex is still the value it had when the participant was read.
+            e.Property(p => p.NextIndex).IsConcurrencyToken();
         });
 
         builder.Entity<Answer>().Property(a => a.Chosen).HasConversion<string>().HasMaxLength(3);

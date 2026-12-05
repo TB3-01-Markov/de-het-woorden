@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using DeHetWoorden.Api.Data;
 using DeHetWoorden.Core.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using DeHetWoorden.Core.Words;
 
 namespace DeHetWoorden.Tests.Api;
@@ -101,6 +104,30 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.DoesNotContain(hostPlayer.ToString(), json, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(host.ParticipantId.ToString(), json, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(created.HostToken, json, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public async Task ParallelAnswersToTheSameWord_OnlyOneIsAccepted()
+    {
+        // REVIEW.md item 4: before the fix, 8 parallel requests were accepted 2–4 times.
+        var words = (await _http.GetFromJsonAsync<List<WordDto>>("/api/words"))!.ToDictionary(w => w.Text, w => w.Article);
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1))).Code;
+            var p = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(Guid.NewGuid(), "Anna", 1));
+            var next = await PostAsync<NextWordResponse>($"/api/challenges/{code}/next", new NextWordRequest(p.ParticipantId));
+            var answer = new ChallengeAnswerRequest(p.ParticipantId, next.Index, words[next.Text!]);
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 8)
+                .Select(_ => _http.PostAsJsonAsync($"/api/challenges/{code}/answer", answer)));
+
+            Assert.Equal(1, responses.Count(r => r.StatusCode == HttpStatusCode.OK));
+            Assert.All(responses.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal(1, await db.Answers.CountAsync(a => a.ParticipantId == p.ParticipantId));
         }
     }
 
