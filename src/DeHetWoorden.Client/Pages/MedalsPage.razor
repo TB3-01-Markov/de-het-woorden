@@ -1,9 +1,9 @@
 @page "/medals"
 @inject PlayerStore Store
 
-<PageTitle>Medals — De of Het?</PageTitle>
-<h1>Medals</h1>
-<p class="muted">@Store.State.Medals.Count of @Medals.All.Count earned. Every medal has bronze, silver and gold.</p>
+<PageTitle>@L["nav.medals"] — De of Het?</PageTitle>
+<h1>@L["nav.medals"]</h1>
+<p class="muted">@L["medals.summary", Store.State.Medals.Count, Medals.All.Count]</p>
 
 <div class="medal-grid">
     @foreach (var a in Medals.All)
@@ -13,14 +13,14 @@
         var value = a.Metric(Store.State);
         <div class="medal-card @(tier == 0 ? "locked" : "")">
             <MedalIcon Achievement="a" Tier="tier" Hidden="hidden" Size="72" />
-            <strong>@(hidden ? "Hidden medal" : a.Name)</strong>
+            <strong>@(hidden ? L["medals.hidden"] : a.Name)</strong>
             @if (hidden)
             {
-                <span class="small muted">Keep training to find out…</span>
+                <span class="small muted">@L["medals.hiddenHint"]</span>
             }
             else
             {
-                <span class="small">@(tier == 0 ? "" : Medals.TierNames[tier] + " · ")@(tier < 3 ? "Next: " + a.Describe(tier) : "All tiers earned!")</span>
+                <span class="small">@(tier == 0 ? "" : L.TierName(tier) + " · ")@(tier < 3 ? L["medals.next", L.MedalDescription(a, tier)] : L["medals.allTiers"])</span>
                 @if (tier < 3)
                 {
                     <div class="progress small-bar"><div class="progress-fill" style="width:@Math.Min(100, value * 100 / a.Thresholds[tier])%"></div></div>

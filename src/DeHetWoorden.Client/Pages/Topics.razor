@@ -2,12 +2,12 @@
 @inject WordService Words
 @inject PlayerStore Store
 
-<PageTitle>Topics — De of Het?</PageTitle>
-<h1>Train by topic</h1>
+<PageTitle>@L["topics.title"] — De of Het?</PageTitle>
+<h1>@L["topics.title"]</h1>
 
 @if (_topics is null)
 {
-    <p class="muted">Loading…</p>
+    <p class="muted">@L["common.loading"]</p>
 }
 else
 {
@@ -16,7 +16,7 @@ else
         {
             <a class="tile" href="train/topic?filter=@Uri.EscapeDataString(topic)">
                 <strong>@Capitalize(topic)</strong>
-                <span>@count words · @learned learned</span>
+                <span>@L.Plural("common.words", count) · @L["topics.learned", learned]</span>
             </a>
         }
     </div>

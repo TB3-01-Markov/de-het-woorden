@@ -10,16 +10,16 @@
 <div class="live-host">
     @if (_error is not null)
     {
-        <p class="error">@_error</p>
-        <a class="btn" href="live/new">New game</a>
+        <p class="error">@L.Server(_error)</p>
+        <a class="btn" href="live/new">@L["live.newGame"]</a>
     }
     else if (_state is null)
     {
-        <p class="muted">Connecting…</p>
+        <p class="muted">@L["live.connecting"]</p>
     }
     else if (_final is not null)
     {
-        <h1>Results</h1>
+        <h1>@L["live.results"]</h1>
         <div class="podium">
             @foreach (var e in _final.Take(3).OrderBy(e => e.Rank == 1 ? 1 : e.Rank == 2 ? 0 : 2))
             {
@@ -31,44 +31,44 @@
             }
         </div>
         <LeaderboardTable Entries="_final" />
-        <a class="btn primary" href="live/new">New game</a>
+        <a class="btn primary" href="live/new">@L["live.newGame"]</a>
     }
     else if (_reveal is not null)
     {
-        <p class="muted">Word @(_reveal.Index + 1) / @_state.WordCount</p>
+        <p class="muted">@L["live.wordN", _reveal.Index + 1, _state.WordCount]</p>
         <div class="big-word reveal @_reveal.Article.ToString().ToLowerInvariant()">@_reveal.WithArticle</div>
-        <p class="big center">@_reveal.CorrectCount of @_state.Players.Count correct</p>
-        <h2>Top @_reveal.Top.Count</h2>
+        <p class="big center">@L["stats.ofCorrect", _reveal.CorrectCount, _state.Players.Count]</p>
+        <h2>@L["live.top", _reveal.Top.Count]</h2>
         <LeaderboardTable Entries="_reveal.Top" />
     }
     else if (_question is not null)
     {
         <div class="trainer-top">
-            <span class="muted">Word @(_question.Index + 1) / @_question.Total</span>
-            <span class="big">@_clock.Whole s</span>
-            <span class="muted">@_answers / @_state.Players.Count answered</span>
+            <span class="muted">@L["live.wordN", _question.Index + 1, _question.Total]</span>
+            <span class="big">@L["common.seconds", _clock.Whole]</span>
+            <span class="muted">@L["live.answered", _answers, _state.Players.Count]</span>
         </div>
         <div class="timer-bar"><div style="width:@_clock.Percent%"></div></div>
         <div class="big-word">@_question.Text</div>
-        <p class="center muted">de or het? Answer on your phone.</p>
+        <p class="center muted">@L["live.answerOnPhone"]</p>
     }
     else
     {
-        <h1>Join on your phone</h1>
+        <h1>@L["live.joinOnPhone"]</h1>
         <SharePanel Code="@Code" Path="@($"/l/{Code}")" />
-        <h2>@_state.Players.Count players</h2>
+        <h2>@L.Plural("common.players", _state.Players.Count)</h2>
         <div class="chips">
             @foreach (var p in _state.Players)
             {
                 <span class="chip @(p.Connected ? "" : "offline")">
                     <StatusIcon Icon="@(StatusLevels.All.FirstOrDefault(s => s.Level == p.StatusLevel)?.Icon ?? "sprout")" Size="18" />
                     @p.Nickname
-                    <button class="chip-x" title="Remove @p.Nickname" @onclick="() => KickAsync(p.PublicId)">✕</button>
+                    <button class="chip-x" title="@L["board.remove", p.Nickname]" @onclick="() => KickAsync(p.PublicId)">✕</button>
                 </span>
             }
         </div>
-        @if (_startError is not null) { <p class="error">@_startError</p> }
-        <button class="btn primary huge" disabled="@(_state.Players.Count == 0 || _starting)" @onclick="StartAsync">Start</button>
+        @if (_startError is not null) { <p class="error">@L.Server(_startError)</p> }
+        <button class="btn primary huge" disabled="@(_state.Players.Count == 0 || _starting)" @onclick="StartAsync">@L["live.start"]</button>
     }
 </div>
 
@@ -94,7 +94,7 @@
         _token = await Api.HostTokenAsync(Code);
         if (_token is null)
         {
-            _error = "Only the device that created this game can host it.";
+            _error = L["live.hostOnly"];
             return;
         }
 
@@ -119,7 +119,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex is HubException ? ex.Message : "Could not connect to the game.";
+            _error = ex is HubException ? ex.Message.Split(": ").Last() : L["live.connectFailed"];
         }
 
         _ticker = new System.Threading.Timer(_ => { if (_question is not null && _reveal is null) InvokeAsync(StateHasChanged); }, null, 250, 250);

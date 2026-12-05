@@ -249,3 +249,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .loading-progress circle:last-child { stroke: var(--de); stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%; transition: stroke-dasharray 0.05s ease-in-out; }
 .loading-progress-text { position: absolute; text-align: center; font-weight: bold; inset: calc(20vh + 3.25rem) 0 auto 0.2rem; }
 .loading-progress-text:after { content: var(--blazor-load-percentage-text, "Loading"); }
+
+/* Language picker */
+.lang-select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 0.3rem 0.4rem; font: inherit; font-size: 0.85rem; min-height: 34px; max-width: 9.5rem; }
+@media (max-width: 699px) { .lang-select { margin-left: auto; } .mini-status { margin-left: 0.4rem; } }
+/* Longer menu labels (fr, nl, uk): wrap instead of cutting off on phones */
+@media (max-width: 699px) { .nav { flex-wrap: wrap; overflow-x: visible; } .nav a { padding: 0.3rem 0.6rem; } }

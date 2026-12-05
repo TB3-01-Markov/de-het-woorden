@@ -2,28 +2,28 @@
 @inject PlayerStore Store
 @inject WordService Words
 
-<PageTitle>Statistics — De of Het?</PageTitle>
-<h1>Your statistics</h1>
+<PageTitle>@L["home.stats"] — De of Het?</PageTitle>
+<h1>@L["nav.stats"]</h1>
 
 <StatusCard Score="_state.TotalScore" />
 
 <div class="stat-grid">
-    <div><strong>@_state.LearnedCount() / @_wordCount</strong><span>words learned</span></div>
-    <div><strong>@(_accuracy is null ? "–" : $"{_accuracy:P0}")</strong><span>accuracy, last 7 days</span></div>
-    <div><strong>@_state.Stats.CurrentDayStreak</strong><span>days in a row (best @_state.Stats.BestDayStreak)</span></div>
-    <div><strong>@_state.Stats.BestStreak</strong><span>best streak</span></div>
-    <div><strong>@_state.Stats.BestBlitz</strong><span>best in 60 s</span></div>
-    <div><strong>@_state.Medals.Count / @Medals.All.Count</strong><span>medals</span></div>
+    <div><strong>@_state.LearnedCount() / @_wordCount</strong><span>@L["stats.learned"]</span></div>
+    <div><strong>@(_accuracy is null ? "–" : _accuracy.Value.ToString("P0"))</strong><span>@L["stats.accuracy7"]</span></div>
+    <div><strong>@_state.Stats.CurrentDayStreak</strong><span>@L["stats.dayStreak", _state.Stats.BestDayStreak]</span></div>
+    <div><strong>@_state.Stats.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
+    <div><strong>@_state.Stats.BestBlitz</strong><span>@L["stats.bestBlitz"]</span></div>
+    <div><strong>@_state.Medals.Count / @Medals.All.Count</strong><span>@L["stats.medals"]</span></div>
 </div>
 
-<h2>Last 7 days</h2>
-<div class="week-chart" role="img" aria-label="Answers per day for the last 7 days">
+<h2>@L["stats.week"]</h2>
+<div class="week-chart" role="img" aria-label="@L["stats.week"]">
     @foreach (var (label, tally) in _week)
     {
         var height = _maxDay == 0 ? 0 : tally.Total * 100 / _maxDay;
         var correctHeight = tally.Total == 0 ? 0 : tally.Correct * 100 / tally.Total;
         <div class="day">
-            <div class="bar" style="height:@(height)%" title="@tally.Correct of @tally.Total correct">
+            <div class="bar" style="height:@(height)%" title="@L["stats.ofCorrect", tally.Correct, tally.Total]">
                 <div class="bar-correct" style="height:@(correctHeight)%"></div>
             </div>
             <span class="small">@label</span>
@@ -31,22 +31,22 @@
         </div>
     }
 </div>
-<p class="small muted center"><span class="legend correct"></span> correct <span class="legend wrong"></span> wrong</p>
+<p class="small muted center"><span class="legend correct"></span> @L["stats.correct"] <span class="legend wrong"></span> @L["stats.wrong"]</p>
 
-<h2>Hardest words</h2>
+<h2>@L["stats.hardest"]</h2>
 @if (_hardest.Count == 0)
 {
-    <p class="muted">No mistakes yet.</p>
+    <p class="muted">@L["stats.noMistakes"]</p>
 }
 else
 {
     <ol class="hardest">
         @foreach (var (word, mistakes) in _hardest)
         {
-            <li><strong class="@word.Article.ToString().ToLowerInvariant()">@word.Article.ToString().ToLowerInvariant()</strong> @word.Text <span class="muted">— @mistakes× wrong</span></li>
+            <li><strong class="@word.Article.ToString().ToLowerInvariant()">@word.Article.ToString().ToLowerInvariant()</strong> @word.Text <span class="muted">— @L["stats.timesWrong", mistakes]</span></li>
         }
     </ol>
-    <a class="btn" href="train/mistakes">Practise my mistakes</a>
+    <a class="btn" href="train/mistakes">@L["stats.practise"]</a>
 }
 
 @code {
@@ -66,7 +66,7 @@ else
         _accuracy = _state.Accuracy(today, 7);
         _week = Enumerable.Range(0, 7).Reverse()
             .Select(i => today.AddDays(-i))
-            .Select(d => (d.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture),
+            .Select(d => (d.ToString("ddd"),
                 _state.Stats.Daily.GetValueOrDefault(d.ToString("yyyy-MM-dd")) ?? new DayTally()))
             .ToList();
         _maxDay = _week.Max(d => d.Tally.Total);

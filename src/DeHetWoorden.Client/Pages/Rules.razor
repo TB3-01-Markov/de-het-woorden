@@ -2,46 +2,46 @@
 @page "/rules/{Tag}"
 @inject WordService Words
 
-<PageTitle>Rules — De of Het?</PageTitle>
+<PageTitle>@L["rules.title"] — De of Het?</PageTitle>
 
 @if (_selected is not null)
 {
-    <a class="muted" href="rules">← All rules</a>
+    <a class="muted" href="rules">@L["rules.all"]</a>
     <div class="rule-card">
-        <h1>@_selected.Title</h1>
+        <h1>@L.RuleTitle(_selected)</h1>
         @if (_selected.Article is { } article)
         {
             <p class="rule-article @article.ToString().ToLowerInvariant()">@article.ToString().ToLowerInvariant()</p>
         }
-        <p class="big">@_selected.Explanation</p>
+        <p class="big">@L.RuleText(_selected)</p>
         @if (_examples.Count > 0)
         {
-            <p>Examples: @string.Join(", ", _examples.Select(w => w.WithArticle))</p>
+            <p>@L["rules.examples", string.Join(", ", _examples.Select(w => w.WithArticle))]</p>
         }
         @if (_selected.Exceptions.Count > 0)
         {
-            <p class="warning">Exceptions: @string.Join(", ", _selected.Exceptions)</p>
+            <p class="warning">@L["rules.exceptions", string.Join(", ", _selected.Exceptions)]</p>
         }
         @if (_examples.Count > 0)
         {
-            <a class="btn primary huge" href="train/rule?filter=@Uri.EscapeDataString(_selected.Tag)">Practise @_examples.Count words</a>
+            <a class="btn primary huge" href="train/rule?filter=@Uri.EscapeDataString(_selected.Tag)">@L["rules.practise", L.Plural("common.words", _examples.Count)]</a>
         }
         else
         {
-            <p class="muted">No words with this rule in the word list yet.</p>
+            <p class="muted">@L["rules.none"]</p>
         }
     </div>
 }
 else
 {
-    <h1>Train by rule</h1>
-    <p class="muted">@DeHetWoorden.Core.Words.Rules.PluralTip</p>
+    <h1>@L["rules.title"]</h1>
+    <p class="muted">@L["rules.plural"]</p>
     <div class="tiles">
         @foreach (var rule in DeHetWoorden.Core.Words.Rules.All)
         {
             <a class="tile" href="rules/@Uri.EscapeDataString(rule.Tag)">
-                <strong>@rule.Title</strong>
-                <span>@(rule.Article?.ToString().ToLowerInvariant() ?? "") · @_counts.GetValueOrDefault(rule.Tag) words</span>
+                <strong>@L.RuleTitle(rule)</strong>
+                <span>@(rule.Article?.ToString().ToLowerInvariant() ?? "") · @L.Plural("common.words", _counts.GetValueOrDefault(rule.Tag))</span>
             </a>
         }
     </div>

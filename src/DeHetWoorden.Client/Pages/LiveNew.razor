@@ -4,21 +4,21 @@
 @inject PlayerStore Store
 @inject NavigationManager Nav
 
-<PageTitle>New live game — De of Het?</PageTitle>
-<h1>New live game</h1>
-<p class="muted">Open this page on the big screen (projector or laptop). Players join on their phones with a QR code and answer at the same time.</p>
+<PageTitle>@L["compete.newLive"] — De of Het?</PageTitle>
+<h1>@L["compete.newLive"]</h1>
+<p class="muted">@L["live.intro"]</p>
 
 <form class="card form" @onsubmit="CreateAsync">
-    <label for="topic">Topic</label>
+    <label for="topic">@L["form.topic"]</label>
     <select id="topic" class="input" @bind="_topic">
-        <option value="">All topics</option>
+        <option value="">@L["form.allTopics"]</option>
         @foreach (var t in _topics)
         {
             <option value="@t">@t</option>
         }
     </select>
 
-    <span class="label">Number of words</span>
+    <span class="label">@L["form.wordCount"]</span>
     <div class="segmented">
         @foreach (var n in new[] { 10, 20, 30 })
         {
@@ -26,16 +26,16 @@
         }
     </div>
 
-    <span class="label">Time per word</span>
+    <span class="label">@L["form.timePerWord"]</span>
     <div class="segmented">
         @foreach (var s in new[] { 5, 10, 15, 20 })
         {
-            <button type="button" class="@(_seconds == s ? "active" : "")" @onclick="() => _seconds = s">@s s</button>
+            <button type="button" class="@(_seconds == s ? "active" : "")" @onclick="() => _seconds = s">@L["common.seconds", s]</button>
         }
     </div>
 
-    @if (_error is not null) { <p class="error">@_error</p> }
-    <button class="btn primary huge" type="submit" disabled="@_busy">Create game</button>
+    @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+    <button class="btn primary huge" type="submit" disabled="@_busy">@L["live.create"]</button>
 </form>
 
 @code {

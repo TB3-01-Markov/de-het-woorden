@@ -1,0 +1,104 @@
+using System.Text.RegularExpressions;
+using DeHetWoorden.Client.I18n;
+using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Words;
+
+namespace DeHetWoorden.Tests;
+
+public partial class LocalizationTests
+{
+    private static readonly string[] Languages = ["en", "nl", "fr", "ru", "uk"];
+
+    public static TheoryData<string> Keys()
+    {
+        var data = new TheoryData<string>();
+        foreach (var key in Texts.All.Keys) data.Add(key);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void EveryText_HasAllLanguages_WithTheSamePlaceholders(string key)
+    {
+        var values = Texts.All[key];
+
+        Assert.Equal(Languages.Length, values.Length);
+        Assert.All(values, v => Assert.False(string.IsNullOrWhiteSpace(v), $"{key} has an empty translation"));
+
+        var expected = Placeholders(values[0]);
+        for (var i = 1; i < values.Length; i++)
+        {
+            Assert.True(expected.SetEquals(Placeholders(values[i])), $"{key} ({Languages[i]}) has different placeholders");
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys))]
+    public void PluralTexts_HaveTheRightNumberOfForms(string key)
+    {
+        var values = Texts.All[key];
+        if (!values[0].Contains('|')) return;
+
+        for (var i = 0; i < values.Length; i++)
+        {
+            var expected = Languages[i] is "ru" or "uk" ? 3 : 2;
+            Assert.True(values[i].Split('|').Length == expected, $"{key} ({Languages[i]}) needs {expected} plural forms");
+        }
+    }
+
+    [Fact]
+    public void EveryRule_AndEveryMedal_IsTranslated()
+    {
+        foreach (var rule in Rules.All)
+        {
+            Assert.True(Texts.All.ContainsKey($"rule.{rule.Tag}.title"), rule.Tag);
+            Assert.True(Texts.All.ContainsKey($"rule.{rule.Tag}.text"), rule.Tag);
+        }
+
+        foreach (var medal in Medals.All)
+        {
+            Assert.True(Texts.All.ContainsKey("medal." + medal.Code), medal.Code);
+        }
+    }
+
+    [Theory]
+    [InlineData("ru", 1, 0)]
+    [InlineData("ru", 3, 1)]
+    [InlineData("ru", 5, 2)]
+    [InlineData("ru", 11, 2)]
+    [InlineData("ru", 21, 0)]
+    [InlineData("uk", 22, 1)]
+    [InlineData("uk", 14, 2)]
+    [InlineData("en", 1, 0)]
+    [InlineData("en", 0, 1)]
+    [InlineData("fr", 0, 0)]
+    [InlineData("fr", 2, 1)]
+    public void PluralIndex_FollowsLanguageRules(string language, int n, int expected) =>
+        Assert.Equal(expected, Loc.PluralIndex(language, n));
+
+    [Fact]
+    public void Word_TranslationFor_FallsBackToEnglish_AndDutchHasNone()
+    {
+        var word = new Word("huis", Article.Het, "house", TranslationRu: "дом");
+
+        Assert.Equal("дом", word.TranslationFor("ru"));
+        Assert.Equal("house", word.TranslationFor("fr"));
+        Assert.Equal("house", word.TranslationFor("en"));
+        Assert.Null(word.TranslationFor("nl"));
+    }
+
+    [Fact]
+    public void StarterWords_AllHaveFrenchRussianAndUkrainian() =>
+        Assert.All(DefaultWords.All, w =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationFr), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationRu), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationUk), w.Text);
+        });
+
+    private static HashSet<string> Placeholders(string text) =>
+        Placeholder().Matches(text).Select(m => m.Value).ToHashSet();
+
+    [GeneratedRegex(@"\{\d+\}")]
+    private static partial Regex Placeholder();
+}

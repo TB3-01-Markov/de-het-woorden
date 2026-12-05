@@ -2,41 +2,41 @@
 @inject AuthService Auth
 @inject AdminApi AdminClient
 
-<PageTitle>Word list — De of Het?</PageTitle>
-<h1>Word list</h1>
+<PageTitle>@L["admin.title"] — De of Het?</PageTitle>
+<h1>@L["admin.title"]</h1>
 
 @if (_allowed is null)
 {
-    <p class="muted">Checking access…</p>
+    <p class="muted">@L["admin.checking"]</p>
 }
 else if (_allowed == false)
 {
-    <p class="error">Only the administrator can edit the word list. <a href="account">Log in</a></p>
+    <p class="error">@L["admin.denied"] <a href="account">@L["nav.login"]</a></p>
 }
 else
 {
     <details class="card">
-        <summary>Import from CSV</summary>
-        <p class="small muted">First line is a header. Columns: <code>text;article;translation;example;topic;rule</code></p>
-        <textarea class="input mono" rows="6" @bind="_csv" placeholder="text;article;translation;example;topic;rule&#10;tafel;de;table;;huis;"></textarea>
-        <button class="btn primary" @onclick="ImportAsync" disabled="@_busy">Import</button>
+        <summary>@L["admin.import"]</summary>
+        <p class="small muted">@L["admin.importHint"] <code>text;article;translation;example;topic;rule;fr;ru;uk</code></p>
+        <textarea class="input mono" rows="6" @bind="_csv" placeholder="text;article;translation;example;topic;rule;fr;ru;uk&#10;tafel;de;table;;huis;;table;стол;стіл"></textarea>
+        <button class="btn primary" @onclick="ImportAsync" disabled="@_busy">@L["admin.importButton"]</button>
         @if (_import is not null)
         {
-            <p class="success">Added @_import.Added.</p>
-            @if (_import.SkippedDuplicates.Count > 0) { <p class="warning">Skipped (already in the list): @string.Join(", ", _import.SkippedDuplicates)</p> }
+            <p class="success">@L["admin.added", _import.Added]</p>
+            @if (_import.SkippedDuplicates.Count > 0) { <p class="warning">@L["admin.skipped", string.Join(", ", _import.SkippedDuplicates)]</p> }
             @foreach (var e in _import.Errors) { <p class="error small">@e</p> }
         }
     </details>
 
     <div class="row">
-        <input class="input" placeholder="Search…" @bind="_search" @bind:event="oninput" />
-        <button class="btn primary" @onclick="New">+ Word</button>
+        <input class="input" placeholder="@L["common.search"]" @bind="_search" @bind:event="oninput" />
+        <button class="btn primary" @onclick="New">@L["admin.newWord"]</button>
     </div>
-    @if (_message is not null) { <p class="error">@_message</p> }
+    @if (_message is not null) { <p class="error">@L.Server(_message)</p> }
 
     <div class="table-wrap">
         <table class="words-table">
-            <thead><tr><th>Word</th><th>Art.</th><th>Translation</th><th>Example</th><th>Topic</th><th>Rule</th><th></th></tr></thead>
+            <thead><tr><th>@L["admin.word"]</th><th>@L["admin.article"]</th><th>EN</th><th>FR</th><th>RU</th><th>UK</th><th>@L["admin.example"]</th><th>@L["admin.topic"]</th><th>@L["admin.rule"]</th><th></th></tr></thead>
             <tbody>
                 @if (_editing is { Id: 0 })
                 {
@@ -54,12 +54,15 @@ else
                             <td><strong>@w.Text</strong></td>
                             <td class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</td>
                             <td>@w.Translation</td>
+                            <td>@w.TranslationFr</td>
+                            <td>@w.TranslationRu</td>
+                            <td>@w.TranslationUk</td>
                             <td class="small">@w.Example</td>
                             <td>@w.Topic</td>
                             <td>@w.RuleTag</td>
                             <td class="nowrap">
-                                <button class="btn tiny" @onclick="() => Edit(w)">Edit</button>
-                                <button class="btn tiny danger" @onclick="() => DeleteAsync(w)">Delete</button>
+                                <button class="btn tiny" @onclick="() => Edit(w)">@L["common.edit"]</button>
+                                <button class="btn tiny danger" @onclick="() => DeleteAsync(w)">@L["common.delete"]</button>
                             </td>
                         </tr>
                     }
@@ -67,7 +70,7 @@ else
             </tbody>
         </table>
     </div>
-    <p class="small muted">@_words.Count words</p>
+    <p class="small muted">@L.Plural("common.words", _words.Count)</p>
 }
 
 @code {
@@ -135,6 +138,9 @@ else
                 </select>
             </td>
             <td><input class="input" @bind="e.Translation" placeholder="house" /></td>
+            <td><input class="input" @bind="e.TranslationFr" placeholder="maison" /></td>
+            <td><input class="input" @bind="e.TranslationRu" placeholder="дом" /></td>
+            <td><input class="input" @bind="e.TranslationUk" placeholder="дім" /></td>
             <td><input class="input" @bind="e.Example" placeholder="Het huis is groot." /></td>
             <td><input class="input" @bind="e.Topic" placeholder="huis" /></td>
             <td>
@@ -147,8 +153,8 @@ else
                 </select>
             </td>
             <td class="nowrap">
-                <button class="btn tiny primary" @onclick="SaveAsync">Save</button>
-                <button class="btn tiny" @onclick="() => _editing = null">Cancel</button>
+                <button class="btn tiny primary" @onclick="SaveAsync">@L["common.save"]</button>
+                <button class="btn tiny" @onclick="() => _editing = null">@L["common.cancel"]</button>
             </td>
         </tr>
     };
@@ -162,13 +168,18 @@ else
         public string? Example { get; set; }
         public string? Topic { get; set; }
         public string? RuleTag { get; set; } = "";
+        public string? TranslationFr { get; set; }
+        public string? TranslationRu { get; set; }
+        public string? TranslationUk { get; set; }
 
         public static EditableWord From(WordDto w) => new()
         {
             Id = w.Id, Text = w.Text, Article = w.Article, Translation = w.Translation,
-            Example = w.Example, Topic = w.Topic, RuleTag = w.RuleTag ?? ""
+            Example = w.Example, Topic = w.Topic, RuleTag = w.RuleTag ?? "",
+            TranslationFr = w.TranslationFr, TranslationRu = w.TranslationRu, TranslationUk = w.TranslationUk
         };
 
-        public WordDto ToDto() => new(Id, Text, Article, Translation, Example, Topic, string.IsNullOrEmpty(RuleTag) ? null : RuleTag);
+        public WordDto ToDto() => new(Id, Text, Article, Translation, Example, Topic, string.IsNullOrEmpty(RuleTag) ? null : RuleTag,
+            TranslationFr, TranslationRu, TranslationUk);
     }
 }

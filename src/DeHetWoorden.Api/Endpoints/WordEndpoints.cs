@@ -83,7 +83,8 @@ public static class WordEndpoints
                 db.Words.Add(new WordEntity
                 {
                     Text = word.Text, Article = word.Article, Translation = word.Translation,
-                    Example = word.Example, Topic = word.Topic, RuleTag = word.RuleTag
+                    Example = word.Example, Topic = word.Topic, RuleTag = word.RuleTag,
+                    TranslationFr = word.TranslationFr, TranslationRu = word.TranslationRu, TranslationUk = word.TranslationUk
                 });
                 added++;
             }
@@ -93,12 +94,14 @@ public static class WordEndpoints
         });
     }
 
-    private static WordDto ToDto(WordEntity w) => new(w.Id, w.Text, w.Article, w.Translation, w.Example, w.Topic, w.RuleTag);
+    private static WordDto ToDto(WordEntity w) =>
+        new(w.Id, w.Text, w.Article, w.Translation, w.Example, w.Topic, w.RuleTag, w.TranslationFr, w.TranslationRu, w.TranslationUk);
 
     private static string? Validate(WordDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Text) || dto.Text.Trim().Length > 60) return "Word is required (max 60 characters).";
-        if (dto.Text.Contains(';')) return "Word cannot contain ';'.";
+        if (new[] { dto.Text, dto.Translation, dto.Example, dto.Topic, dto.TranslationFr, dto.TranslationRu, dto.TranslationUk }
+            .Any(v => v?.Contains(';') == true)) return "Fields cannot contain ';'.";
         if (string.IsNullOrWhiteSpace(dto.Translation)) return "Translation is required.";
         if (!Enum.IsDefined(dto.Article)) return "Article must be de or het.";
         return null;
@@ -112,6 +115,9 @@ public static class WordEndpoints
         e.Example = Blank(dto.Example);
         e.Topic = Blank(dto.Topic)?.ToLowerInvariant();
         e.RuleTag = Blank(dto.RuleTag);
+        e.TranslationFr = Blank(dto.TranslationFr);
+        e.TranslationRu = Blank(dto.TranslationRu);
+        e.TranslationUk = Blank(dto.TranslationUk);
     }
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

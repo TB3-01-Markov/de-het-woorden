@@ -1,40 +1,40 @@
 @page "/"
 @inject PlayerStore Store
 
-<PageTitle>De of Het? — Dutch article trainer</PageTitle>
+<PageTitle>@L["app.title"]</PageTitle>
 
 <h1 class="visually-hidden">De of Het?</h1>
 
 <StatusCard Score="Store.State.TotalScore" />
 
-<a class="btn primary huge" href="train/quick">Train — 20 words</a>
+<a class="btn primary huge" href="train/quick">@L["home.train20"]</a>
 
 <section>
-    <h2>More ways to practise</h2>
+    <h2>@L["home.more"]</h2>
     <div class="tiles">
-        <a class="tile" href="topics"><strong>By topic</strong><span>Food, home, work…</span></a>
-        <a class="tile" href="rules"><strong>By rule</strong><span>-je, -heid, -ing…</span></a>
-        <a class="tile" href="train/blitz"><strong>Beat the clock</strong><span>60 seconds</span></a>
+        <a class="tile" href="topics"><strong>@L["home.topic"]</strong><span>@L["home.topic.sub"]</span></a>
+        <a class="tile" href="rules"><strong>@L["home.rule"]</strong><span>@L["home.rule.sub"]</span></a>
+        <a class="tile" href="train/blitz"><strong>@L["home.blitz"]</strong><span>@L["home.blitz.sub"]</span></a>
         <a class="tile @(_mistakes == 0 ? "disabled" : "")" href="@(_mistakes == 0 ? null : "train/mistakes")">
-            <strong>My mistakes</strong><span>@(_mistakes == 0 ? "No mistakes yet" : $"{_mistakes} words")</span>
+            <strong>@L["home.mistakes"]</strong><span>@(_mistakes == 0 ? L["home.mistakes.none"] : L.Plural("common.words", _mistakes))</span>
         </a>
-        <a class="tile" href="train/sentences"><strong>In a sentence</strong><span>de / het / deze / dit…</span></a>
-        <a class="tile" href="stats"><strong>Statistics</strong><span>@Store.State.LearnedCount() words learned</span></a>
+        <a class="tile" href="train/sentences"><strong>@L["home.sentence"]</strong><span>@L["home.sentence.sub"]</span></a>
+        <a class="tile" href="stats"><strong>@L["home.stats"]</strong><span>@L.Plural("home.learned", Store.State.LearnedCount())</span></a>
     </div>
 </section>
 
 <section>
-    <h2>Play with others</h2>
+    <h2>@L["home.others"]</h2>
     <div class="tiles">
-        <a class="tile" href="challenge/new"><strong>Challenge</strong><span>Send a link, play any time</span></a>
-        <a class="tile" href="live/new"><strong>Live game</strong><span>Everyone at once, on a big screen</span></a>
-        <a class="tile" href="compete"><strong>Join with a code</strong><span>e.g. HET-4821</span></a>
+        <a class="tile" href="challenge/new"><strong>@L["home.challenge"]</strong><span>@L["home.challenge.sub"]</span></a>
+        <a class="tile" href="live/new"><strong>@L["home.live"]</strong><span>@L["home.live.sub"]</span></a>
+        <a class="tile" href="compete"><strong>@L["home.join"]</strong><span>@L["home.join.sub"]</span></a>
     </div>
 </section>
 
 @if (Store.State.Stats.CurrentDayStreak > 1)
 {
-    <p class="muted center">🔥 @Store.State.Stats.CurrentDayStreak days in a row</p>
+    <p class="muted center">@L.Plural("home.daystreak", Store.State.Stats.CurrentDayStreak)</p>
 }
 
 @code {

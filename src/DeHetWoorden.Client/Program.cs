@@ -1,4 +1,5 @@
 using DeHetWoorden.Client;
+using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Client.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
@@ -15,5 +16,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CompetitionApi>();
 builder.Services.AddScoped<AdminApi>();
 builder.Services.AddScoped<Celebrations>();
+builder.Services.AddSingleton<Loc>();
 
-await builder.Build().RunAsync();
+var host = builder.Build();
+await host.Services.GetRequiredService<Loc>().InitializeAsync(); // language + culture before the first render
+await host.RunAsync();

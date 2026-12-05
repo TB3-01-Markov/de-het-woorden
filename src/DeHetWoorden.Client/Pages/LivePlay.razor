@@ -13,52 +13,52 @@
 <div class="live-play">
     @if (_fatal is not null)
     {
-        <p class="error big">@_fatal</p>
-        <a class="btn" href="">Home</a>
+        <p class="error big">@L.Server(_fatal)</p>
+        <a class="btn" href="">@L["common.home"]</a>
     }
     else if (_joined is null)
     {
-        <h1>Live game <span class="code">@Code</span></h1>
+        <h1>@L["home.live"] <span class="code">@Code</span></h1>
         <form class="card form" @onsubmit="JoinAsync">
-            <label for="nick">Your nickname</label>
+            <label for="nick">@L["form.nickname"]</label>
             <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
-            @if (_error is not null) { <p class="error">@_error</p> }
+            @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
             @if (_suggestion is not null)
             {
-                <button type="button" class="btn" @onclick="UseSuggestionAsync">Use “@_suggestion”</button>
+                <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", _suggestion]</button>
             }
-            <button class="btn primary huge" type="submit" disabled="@_busy">Join</button>
+            <button class="btn primary huge" type="submit" disabled="@_busy">@L["compete.joinButton"]</button>
         </form>
     }
     else if (_final is not null)
     {
         var mine = _final.FirstOrDefault(e => e.PublicId == _publicId);
-        <h1>Game over</h1>
+        <h1>@L["live.gameOver"]</h1>
         @if (mine is not null)
         {
-            <p class="big center">You finished <strong>#@mine.Rank</strong> with <strong>@mine.Score</strong> points</p>
-            @if (_reward is { PointsAdded: > 0 }) { <p class="success center">+@_reward.PointsAdded added to your total</p> }
+            <p class="big center"><strong>@L["live.finished", mine.Rank, mine.Score]</strong></p>
+            @if (_reward is { PointsAdded: > 0 }) { <p class="success center">@L["challenge.added", _reward.PointsAdded]</p> }
         }
         <LeaderboardTable Entries="_final" OwnPublicId="_publicId" />
-        <a class="btn" href="">Home</a>
+        <a class="btn" href="">@L["common.home"]</a>
     }
     else if (_question is not null && _reveal is null)
     {
         <div class="trainer-top">
             <span class="muted">@(_question.Index + 1) / @_question.Total</span>
-            <span class="big">@_clock.Whole s</span>
-            <span class="muted">@_score pts</span>
+            <span class="big">@L["common.seconds", _clock.Whole]</span>
+            <span class="muted">@L.Plural("common.points", _score)</span>
         </div>
         <div class="timer-bar"><div style="width:@_clock.Percent%"></div></div>
         @if (_sent is null)
         {
-            <p class="center muted">Look at the big screen</p>
+            <p class="center muted">@L["live.lookScreen"]</p>
             <AnswerButtons Disabled="_clock.SecondsLeft <= 0" OnAnswer="SubmitAsync" />
         }
         else
         {
-            <p class="big center">Answer sent: <strong>@_sent.Value.ToString().ToLowerInvariant()</strong></p>
-            <p class="muted center">Waiting for the others…</p>
+            <p class="big center">@L["live.sent", _sent.Value.ToString().ToLowerInvariant()]</p>
+            <p class="muted center">@L["live.waitOthers"]</p>
         }
     }
     else if (_reveal is not null)
@@ -66,27 +66,27 @@
         <div class="result-card @(_personal?.Correct == true ? "ok" : "bad")">
             @if (_personal is null || !_personal.Answered)
             {
-                <p class="big">Too late!</p>
+                <p class="big">@L["live.tooLate"]</p>
             }
             else if (_personal.Correct)
             {
-                <p class="big">Correct! +@_personal.Points</p>
+                <p class="big">@L["live.correctPts", _personal.Points]</p>
             }
             else
             {
-                <p class="big">Wrong</p>
+                <p class="big">@L["live.wrong"]</p>
             }
-            <p>It was <strong>@_reveal.WithArticle</strong></p>
+            <p>@L["live.itWas", _reveal.WithArticle]</p>
             @if (_personal is not null)
             {
-                <p>You are <strong>#@_personal.Rank</strong> · @_personal.Score points · 🔥 @_personal.Streak</p>
+                <p>@L["live.youAre", _personal.Rank, _personal.Score, _personal.Streak]</p>
             }
         </div>
     }
     else
     {
-        <h1>You're in, @_joined!</h1>
-        <p class="muted">Waiting for the host to start… @(_state?.Players.Count ?? 0) players</p>
+        <h1>@L["live.youreIn", _joined]</h1>
+        <p class="muted">@L["live.waitHost"] @L.Plural("common.players", _state?.Players.Count ?? 0)</p>
         <div class="chips">
             @foreach (var p in _state?.Players ?? [])
             {
@@ -142,7 +142,7 @@
             _score = p.Score;
         }));
         _hub.On<List<LeaderboardEntry>>(LiveEvents.Finished, f => _ = InvokeAsync(() => FinishAsync(f)));
-        _hub.On(LiveEvents.Kicked, () => Update(() => _fatal = "The host removed you from this game."));
+        _hub.On(LiveEvents.Kicked, () => Update(() => _fatal = L["live.kicked"]));
         _hub.Reconnected += async _ =>
         {
             if (_joined is not null) await JoinWithAsync(_joined);
@@ -154,7 +154,7 @@
         }
         catch (Exception)
         {
-            _fatal = "Could not connect. Live games need the internet.";
+            _fatal = L["live.offline"];
             return;
         }
 

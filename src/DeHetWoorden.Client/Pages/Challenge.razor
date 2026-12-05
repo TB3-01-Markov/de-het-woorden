@@ -4,31 +4,31 @@
 @inject Celebrations Celebrations
 @inject AuthService Auth
 
-<PageTitle>Challenge @Code — De of Het?</PageTitle>
+<PageTitle>@L["home.challenge"] @Code — De of Het?</PageTitle>
 
 @if (_error is not null && _info is null)
 {
-    <h1>Challenge @Code</h1>
-    <p class="error">@_error</p>
-    <a class="btn" href="compete">Back</a>
+    <h1>@L["home.challenge"] @Code</h1>
+    <p class="error">@L.Server(_error)</p>
+    <a class="btn" href="compete">@L["common.back"]</a>
 }
 else if (_info is null)
 {
-    <p class="muted">Loading…</p>
+    <p class="muted">@L["common.loading"]</p>
 }
 else
 {
-    <h1>Challenge <span class="code">@_info.Code</span></h1>
+    <h1>@L["home.challenge"] <span class="code">@_info.Code</span></h1>
     <p class="muted">
-        @_info.WordCount words@(_info.Topic is null ? "" : $" · {_info.Topic}") ·
-        @(_info.IsExpired ? "ended" : $"open until {_info.ExpiresAt.ToLocalTime():ddd d MMM HH:mm}") ·
-        @_info.ParticipantCount players
+        @L.Plural("common.words", _info.WordCount)@(_info.Topic is null ? "" : $" · {_info.Topic}") ·
+        @(_info.IsExpired ? L["challenge.ended"] : L["challenge.openUntil", _info.ExpiresAt.ToLocalTime().ToString("ddd d MMM HH:mm")]) ·
+        @L.Plural("common.players", _info.ParticipantCount)
     </p>
 
     @if (IsHost && !_info.IsExpired)
     {
         <details class="card" open="@(_info.ParticipantCount == 0)">
-            <summary>Invite players</summary>
+            <summary>@L["challenge.invite"]</summary>
             <SharePanel Code="@_info.Code" Path="@($"/c/{_info.Code}")" />
         </details>
     }
@@ -37,14 +37,14 @@ else
     {
         case Phase.Join:
             <form class="card form" @onsubmit="JoinAsync">
-                <label for="nick">Your nickname</label>
+                <label for="nick">@L["form.nickname"]</label>
                 <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
-                @if (_error is not null) { <p class="error">@_error</p> }
+                @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
                 @if (_suggestion is not null)
                 {
-                    <button type="button" class="btn" @onclick="UseSuggestionAsync">Use “@_suggestion”</button>
+                    <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", _suggestion]</button>
                 }
-                <button class="btn primary huge" type="submit" disabled="@_busy">Play</button>
+                <button class="btn primary huge" type="submit" disabled="@_busy">@L["challenge.play"]</button>
             </form>
             break;
 
@@ -52,7 +52,7 @@ else
             <div class="trainer @_flash">
                 <div class="trainer-top">
                     <span class="muted">@(_word.Index + 1) / @_word.Total</span>
-                    <span>@_score points</span>
+                    <span>@L.Plural("common.points", _score)</span>
                     <span class="streak">🔥 @_streak</span>
                 </div>
                 <div class="word-card">
@@ -60,29 +60,29 @@ else
                     @if (_answer is { Points: > 0 }) { <div class="points-pop" @key="_word.Index">+@_answer.Points</div> }
                 </div>
                 <AnswerButtons Disabled="_answer is not null || _busy" Chosen="_chosen" Correct="_answer?.CorrectArticle" OnAnswer="AnswerAsync" />
-                @if (_error is not null) { <p class="error">@_error</p> }
+                @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
             </div>
             break;
 
         case Phase.Done:
             @if (_membership is not null)
             {
-                <p class="big center">Your score: <strong>@_score</strong></p>
-                @if (_reward is { PointsAdded: > 0 }) { <p class="success center">+@_reward.PointsAdded added to your total</p> }
+                <p class="big center"><strong>@L["challenge.yourScore", _score]</strong></p>
+                @if (_reward is { PointsAdded: > 0 }) { <p class="success center">@L["challenge.added", _reward.PointsAdded]</p> }
             }
             @if (!_info.IsExpired)
             {
-                <p class="muted center">The final result is ready when the challenge closes.</p>
+                <p class="muted center">@L["challenge.finalLater"]</p>
             }
             break;
     }
 
     @if (_phase != Phase.Playing)
     {
-        <h2>@(_info.IsExpired ? "Final result" : "Leaderboard")</h2>
+        <h2>@(_info.IsExpired ? L["challenge.final"] : L["challenge.board"])</h2>
         <LeaderboardTable Entries="_board" OwnPublicId="_membership?.PublicId" ShowFinished="true"
                           OnRemove="@(IsHost ? EventCallback.Factory.Create<LeaderboardEntry>(this, RemoveAsync) : default)" />
-        <button class="btn small" @onclick="RefreshAsync">Refresh</button>
+        <button class="btn small" @onclick="RefreshAsync">@L["common.refresh"]</button>
     }
 }
 

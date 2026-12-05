@@ -7,18 +7,18 @@
     <StatusIcon Icon="@status.Icon" Size="56" />
     <div class="status-body">
         <div class="status-name">@status.Name</div>
-        <div class="status-score">@Score.ToString("N0") points</div>
+        <div class="status-score">@L.Plural("common.points", Score)</div>
         <div class="progress" role="progressbar" aria-valuenow="@((int)(progress * 100))" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-fill" style="width: @((progress * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></div>
         </div>
         <div class="muted small">
             @if (next is null)
             {
-                <span>Highest status reached!</span>
+                <span>@L["status.top"]</span>
             }
             else
             {
-                <span>@((next.MinScore - Score).ToString("N0")) to @next.Name</span>
+                <span>@L["status.toNext", (next.MinScore - Score).ToString("N0"), next.Name]</span>
             }
         </div>
     </div>

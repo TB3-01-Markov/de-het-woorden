@@ -7,14 +7,33 @@ namespace DeHetWoorden.Core.Words;
 /// <param name="Example">Optional example sentence.</param>
 /// <param name="Topic">Optional topic, e.g. "huis", "eten".</param>
 /// <param name="RuleTag">Optional rule this word illustrates, e.g. "-je".</param>
+/// <param name="TranslationFr">Optional French translation.</param>
+/// <param name="TranslationRu">Optional Russian translation.</param>
+/// <param name="TranslationUk">Optional Ukrainian translation.</param>
 public sealed record Word(
     string Text,
     Article Article,
     string Translation,
     string? Example = null,
     string? Topic = null,
-    string? RuleTag = null)
+    string? RuleTag = null,
+    string? TranslationFr = null,
+    string? TranslationRu = null,
+    string? TranslationUk = null)
 {
     /// <summary>The noun with its article, e.g. "het huis".</summary>
     public string WithArticle => $"{Article.ToString().ToLowerInvariant()} {Text}";
+
+    /// <summary>
+    /// The translation for a language code (en, nl, fr, ru, uk). Dutch gets none (full immersion);
+    /// a missing translation falls back to English.
+    /// </summary>
+    public string? TranslationFor(string language) => language switch
+    {
+        "nl" => null,
+        "fr" => TranslationFr ?? Translation,
+        "ru" => TranslationRu ?? Translation,
+        "uk" => TranslationUk ?? Translation,
+        _ => Translation
+    };
 }

@@ -11,8 +11,11 @@ public sealed class WordEntity
     public string? Example { get; set; }
     public string? Topic { get; set; }
     public string? RuleTag { get; set; }
+    public string? TranslationFr { get; set; }
+    public string? TranslationRu { get; set; }
+    public string? TranslationUk { get; set; }
 
-    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag);
+    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag, TranslationFr, TranslationRu, TranslationUk);
 }
 
 public sealed class ChallengeRoom

@@ -2,21 +2,21 @@
 @inject CompetitionApi Api
 @inject NavigationManager Nav
 
-<PageTitle>Compete — De of Het?</PageTitle>
-<h1>Play with others</h1>
+<PageTitle>@L["nav.compete"] — De of Het?</PageTitle>
+<h1>@L["home.others"]</h1>
 
 <form class="card" @onsubmit="JoinAsync">
-    <label for="code">Join with a code</label>
+    <label for="code">@L["home.join"]</label>
     <div class="row">
         <input id="code" class="input code-input" @bind="_code" placeholder="HET-4821" autocomplete="off" autocapitalize="characters" />
-        <button class="btn primary" type="submit" disabled="@_busy">Join</button>
+        <button class="btn primary" type="submit" disabled="@_busy">@L["compete.joinButton"]</button>
     </div>
     @if (_error is not null) { <p class="error">@_error</p> }
 </form>
 
 <div class="tiles">
-    <a class="tile" href="challenge/new"><strong>New challenge</strong><span>Same words for everyone, play any time (1 hour – 7 days)</span></a>
-    <a class="tile" href="live/new"><strong>New live game</strong><span>Words on a shared screen, answers from phones</span></a>
+    <a class="tile" href="challenge/new"><strong>@L["compete.newChallenge"]</strong><span>@L["compete.newChallenge.sub"]</span></a>
+    <a class="tile" href="live/new"><strong>@L["compete.newLive"]</strong><span>@L["compete.newLive.sub"]</span></a>
 </div>
 
 @code {
@@ -42,7 +42,7 @@
         }
         else
         {
-            _error = $"No game found with code {code}.";
+            _error = L["compete.notFound", code];
         }
 
         _busy = false;

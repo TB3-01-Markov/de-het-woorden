@@ -27,6 +27,8 @@ window.dhw = {
         try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
     },
     origin: () => location.origin,
+    browserLanguage: () => navigator.language || 'en',
+    setHtmlLang: (lang) => { document.documentElement.lang = lang; },
     focus: (element) => { if (element) element.focus({ preventScroll: true }); },
     vibrate: (ms) => { if (navigator.vibrate) navigator.vibrate(ms); }
 };

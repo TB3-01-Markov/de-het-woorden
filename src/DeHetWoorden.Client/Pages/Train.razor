@@ -12,49 +12,50 @@
 
 @if (_session is null)
 {
-    <p class="muted">Loading…</p>
+    <p class="muted">@L["common.loading"]</p>
 }
 else if (_session.Items.Count == 0)
 {
     <h1>@Title</h1>
     <p>@EmptyMessage</p>
-    <a class="btn" href="">Back</a>
+    <a class="btn" href="">@L["common.back"]</a>
 }
 else if (_summary is not null)
 {
     <div class="summary">
-        <h1>@(_summary.Perfect ? "Foutloos!" : "Session done")</h1>
+        <h1>@(_summary.Perfect ? "Foutloos!" : L["train.done"])</h1>
         <div class="summary-stats">
-            <div><strong>@_summary.Correct / @_summary.Answered</strong><span>correct</span></div>
-            <div><strong>@((_summary.Accuracy * 100).ToString("0"))%</strong><span>accuracy</span></div>
-            <div><strong>@_summary.BestStreak</strong><span>best streak</span></div>
-            <div><strong>+@_summary.Points</strong><span>points</span></div>
+            <div><strong>@_summary.Correct / @_summary.Answered</strong><span>@L["train.correct"]</span></div>
+            <div><strong>@_summary.Accuracy.ToString("P0")</strong><span>@L["train.accuracy"]</span></div>
+            <div><strong>@_summary.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
+            <div><strong>+@_summary.Points</strong><span>@L["train.points"]</span></div>
         </div>
         @if (_summary.NewBlitzRecord)
         {
-            <p class="success">New personal record: @_summary.Correct words in 60 seconds!</p>
+            <p class="success">@L["train.blitzRecord", _summary.Correct]</p>
         }
         else if (_parsedMode == TrainingMode.Blitz)
         {
-            <p class="muted">Personal record: @Store.State.Stats.BestBlitz</p>
+            <p class="muted">@L["train.blitzBest", Store.State.Stats.BestBlitz]</p>
         }
         @if (_summary.Mistakes.Count > 0)
         {
-            <h2>Your mistakes</h2>
+            <h2>@L["train.yourMistakes"]</h2>
             <ul class="mistakes">
                 @foreach (var w in _summary.Mistakes)
                 {
-                    <li><strong class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</strong> @w.Text <span class="muted">— @w.Translation</span></li>
+                    var translation = L.Translation(w);
+                    <li><strong class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</strong> @w.Text @if (translation is not null) {<span class="muted">— @translation</span>}</li>
                 }
             </ul>
         }
         <div class="row">
-            <button class="btn primary" @onclick="RestartAsync">Again</button>
+            <button class="btn primary" @onclick="RestartAsync">@L["train.again"]</button>
             @if (_summary.Mistakes.Count > 0 && _parsedMode != TrainingMode.Mistakes)
             {
-                <a class="btn" href="train/mistakes">Practise mistakes</a>
+                <a class="btn" href="train/mistakes">@L["train.practiseMistakes"]</a>
             }
-            <a class="btn" href="">Home</a>
+            <a class="btn" href="">@L["common.home"]</a>
         </div>
     </div>
 }
@@ -66,13 +67,13 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
             <span class="muted">@Title</span>
             @if (_parsedMode == TrainingMode.Blitz)
             {
-                <span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @_secondsLeft s</span>
+                <span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @L["common.seconds", _secondsLeft]</span>
             }
             else
             {
                 <span class="muted">@(_feedback is null ? _session.Index + 1 : _session.Index) / @_session.Items.Count</span>
             }
-            <span class="streak" title="Streak">🔥 @_session.Streak @(ScoreCalculator.StreakMultiplier(_session.Streak) > 1 ? $"×{ScoreCalculator.StreakMultiplier(_session.Streak)}" : "")</span>
+            <span class="streak" title="@L["train.streak"]">🔥 @_session.Streak @(ScoreCalculator.StreakMultiplier(_session.Streak) > 1 ? $"×{ScoreCalculator.StreakMultiplier(_session.Streak)}" : "")</span>
         </div>
 
         <div class="word-card">
@@ -86,7 +87,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
             }
             @if (_canSpeak)
             {
-                <button class="btn tiny ghost speak" title="Listen" @onclick="SpeakAsync">🔊</button>
+                <button class="btn tiny ghost speak" title="@L["train.listen"]" aria-label="@L["train.listen"]" @onclick="SpeakAsync">🔊</button>
             }
             @if (_pop is not null)
             {
@@ -97,16 +98,16 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
         @if (_feedback is { Correct: false } fb && _parsedMode != TrainingMode.Blitz)
         {
             <div class="feedback">
-                <p class="big"><strong>@fb.Item.Word.WithArticle</strong> — @fb.Item.Word.Translation</p>
+                <p class="big"><strong>@fb.Item.Word.WithArticle</strong>@if (L.Translation(fb.Item.Word) is { } translation) {<text> — @translation</text>}</p>
                 @if (fb.Item.Word.Example is not null)
                 {
                     <p class="muted"><em>@fb.Item.Word.Example</em></p>
                 }
                 @if (fb.Rule is not null)
                 {
-                    <p class="rule-hint">💡 @fb.Rule.Explanation</p>
+                    <p class="rule-hint">💡 @L.RuleText(fb.Rule)</p>
                 }
-                <button class="btn primary" @onclick="NextAsync">Next (Enter)</button>
+                <button class="btn primary" @onclick="NextAsync">@L["train.next"]</button>
             </div>
         }
         else
@@ -114,7 +115,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
             <AnswerButtons DeLabel="@item.DeLabel" HetLabel="@item.HetLabel" Disabled="_feedback is not null"
                            Chosen="_chosen" Correct="@(_feedback is null ? null : item.Word.Article)" OnAnswer="AnswerAsync" />
         }
-        <button class="btn ghost small stop" @onclick="StopAsync">Stop</button>
+        <button class="btn ghost small stop" @onclick="StopAsync">@L["train.stop"]</button>
     </div>
 }
 
@@ -143,17 +144,15 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
 
     private string Title => _parsedMode switch
     {
-        TrainingMode.Topic => $"Topic: {Filter}",
-        TrainingMode.Rule => $"Rule: {DeHetWoorden.Core.Words.Rules.Find(Filter)?.Title ?? Filter}",
-        TrainingMode.Mistakes => "My mistakes",
-        TrainingMode.Blitz => "Beat the clock",
-        TrainingMode.Sentences => "In a sentence",
-        _ => "Quick training"
+        TrainingMode.Topic => L["train.topic", Filter],
+        TrainingMode.Rule => L["train.rule", DeHetWoorden.Core.Words.Rules.Find(Filter) is { } rule ? L.RuleTitle(rule) : Filter],
+        TrainingMode.Mistakes => L["home.mistakes"],
+        TrainingMode.Blitz => L["home.blitz"],
+        TrainingMode.Sentences => L["home.sentence"],
+        _ => L["train.quick"]
     };
 
-    private string EmptyMessage => _parsedMode == TrainingMode.Mistakes
-        ? "No mistakes to practise. Well done!"
-        : "There are no words for this selection.";
+    private string EmptyMessage => _parsedMode == TrainingMode.Mistakes ? L["train.empty.mistakes"] : L["train.empty"];
 
     protected override async Task OnParametersSetAsync()
     {

@@ -15,17 +15,17 @@
             {
                 case LevelUpCelebration level:
                     <StatusIcon Icon="@level.Status.Icon" Size="96" />
-                    <h2>New status!</h2>
+                    <h2>@L["celebrate.status"]</h2>
                     <p class="big">@level.Status.Name</p>
                     break;
                 case MedalCelebration medal:
                     <MedalIcon Achievement="medal.Unlock.Achievement" Tier="medal.Unlock.Tier" Size="96" />
                     <h2>@medal.Unlock.Achievement.Name</h2>
-                    <p class="big">@Medals.TierNames[medal.Unlock.Tier] medal</p>
-                    <p class="muted">@medal.Unlock.Achievement.Describe(medal.Unlock.Tier - 1)</p>
+                    <p class="big">@L["medal.tierLabel." + medal.Unlock.Tier]</p>
+                    <p class="muted">@L.MedalDescription(medal.Unlock.Achievement, medal.Unlock.Tier - 1)</p>
                     break;
             }
-            <button class="btn primary">Great!</button>
+            <button class="btn primary">@L["celebrate.ok"]</button>
         </div>
     </div>
 }

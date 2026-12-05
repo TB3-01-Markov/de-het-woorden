@@ -1,6 +1,6 @@
 <table class="leaderboard">
     <thead>
-        <tr><th>#</th><th>Player</th><th class="num">Points</th><th class="num">Time</th>@if (OnRemove.HasDelegate){<th></th>}</tr>
+        <tr><th>#</th><th>@L["board.player"]</th><th class="num">@L["board.points"]</th><th class="num">@L["board.time"]</th>@if (OnRemove.HasDelegate){<th></th>}</tr>
     </thead>
     <tbody>
         @foreach (var e in Entries)
@@ -10,13 +10,13 @@
                 <td class="player">
                     <StatusIcon Icon="@StatusIconFor(e.StatusLevel)" Size="20" />
                     <span>@e.Nickname</span>
-                    @if (ShowFinished && !e.Finished) { <span class="muted small">playing…</span> }
+                    @if (ShowFinished && !e.Finished) { <span class="muted small">@L["board.playing"]</span> }
                 </td>
                 <td class="num">@e.Score</td>
-                <td class="num">@((e.TotalResponseMs / 1000.0).ToString("0.0"))s</td>
+                <td class="num">@L["common.seconds", (e.TotalResponseMs / 1000.0).ToString("0.0")]</td>
                 @if (OnRemove.HasDelegate)
                 {
-                    <td><button class="btn tiny danger" title="Remove @e.Nickname" @onclick="() => OnRemove.InvokeAsync(e)">✕</button></td>
+                    <td><button class="btn tiny danger" title="@L["board.remove", e.Nickname]" @onclick="() => OnRemove.InvokeAsync(e)">✕</button></td>
                 }
             </tr>
         }
@@ -24,7 +24,7 @@
 </table>
 @if (Entries.Count == 0)
 {
-    <p class="muted">Nobody has played yet.</p>
+    <p class="muted">@L["board.empty"]</p>
 }
 
 @code {

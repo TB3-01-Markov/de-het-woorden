@@ -7,7 +7,7 @@ using DeHetWoorden.Core.Player;
 namespace DeHetWoorden.Client.Services;
 
 /// <summary>Optional account (ASP.NET Core Identity bearer tokens) and progress sync.</summary>
-public sealed class AuthService(HttpClient http, Browser browser, PlayerStore store)
+public sealed class AuthService(HttpClient http, Browser browser, PlayerStore store, DeHetWoorden.Client.I18n.Loc loc)
 {
     private const string Key = "dhw.auth";
     private AuthToken? _token;
@@ -36,7 +36,7 @@ public sealed class AuthService(HttpClient http, Browser browser, PlayerStore st
     public async Task<string?> LoginAsync(string email, string password)
     {
         var response = await http.PostAsJsonAsync("api/auth/login", new { email, password });
-        if (response.StatusCode == HttpStatusCode.Unauthorized) return "Wrong e-mail or password.";
+        if (response.StatusCode == HttpStatusCode.Unauthorized) return loc["account.wrongLogin"];
         if (!response.IsSuccessStatusCode) return await ErrorTextAsync(response);
 
         await StoreAsync(email, (await response.Content.ReadFromJsonAsync<TokenResponse>())!);

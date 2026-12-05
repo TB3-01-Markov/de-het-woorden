@@ -23,6 +23,9 @@ or scanning a QR code — no registration needed.
 - **Optional account** — e-mail + password (ASP.NET Core Identity); progress from laptop and phone is merged.
 - **Admin page** — edit the word list or import it from CSV.
 - **Works offline** as an installable PWA for solo training (the word list is cached).
+- **Five interface languages** — English, Nederlands, Français, Русский, Українська: menus, rule explanations,
+  medal conditions (with proper plural forms), dates and word translations. The Dutch interface shows no
+  translations (full immersion). The choice is remembered; the first visit uses the browser language.
 
 ## Architecture
 

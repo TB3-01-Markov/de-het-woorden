@@ -1,44 +1,44 @@
-text;article;translation;example;topic;rule
-huis;het;house;Het huis is groot.;huis;
-deur;de;door;De deur is open.;huis;
-raam;het;window;Het raam is vuil.;huis;
-tafel;de;table;De tafel staat in de keuken.;huis;
-stoel;de;chair;;huis;
-keuken;de;kitchen;;huis;
-bed;het;bed;;huis;
-boek;het;book;Ik lees het boek.;school;
-school;de;school;;school;
-les;de;lesson;;school;
-universiteit;de;university;;school;-teit
-leraar;de;teacher;De leraar legt het uit.;werk;persoon
-werk;het;work;;werk;
-kantoor;het;office;;werk;
-vergadering;de;meeting;De vergadering begint om negen uur.;werk;-ing
-gesprek;het;conversation;Het gesprek duurt lang.;werk;ge-
-man;de;man;;familie;persoon
-vrouw;de;woman;;familie;persoon
-kind;het;child;Het kind speelt buiten.;familie;
-meisje;het;girl;Het meisje lacht.;familie;-je
-broodje;het;bread roll;Ik eet een broodje kaas.;eten;-je
-brood;het;bread;;eten;
-kaas;de;cheese;;eten;
-appel;de;apple;;eten;
-melk;de;milk;;eten;
-water;het;water;;eten;
-eten;het;food;Het eten is klaar.;eten;infinitief
-stad;de;city;;stad;
-gebouw;het;building;;stad;ge-
-museum;het;museum;;stad;-um
-station;het;station;;vervoer;
-trein;de;train;De trein is te laat.;vervoer;
-fiets;de;bicycle;;vervoer;
-auto;de;car;;vervoer;
-jaar;het;year;;tijd;
-week;de;week;;tijd;
-dag;de;day;;tijd;
-boom;de;tree;;natuur;
-weer;het;weather;Het weer is mooi vandaag.;natuur;
-land;het;country;;algemeen;
-vrijheid;de;freedom;;algemeen;-heid
-informatie;de;information;;algemeen;-tie
-toerisme;het;tourism;;algemeen;-isme
+text;article;translation;example;topic;rule;fr;ru;uk
+huis;het;house;Het huis is groot.;huis;;maison;дом;дім
+deur;de;door;De deur is open.;huis;;porte;дверь;двері
+raam;het;window;Het raam is vuil.;huis;;fenêtre;окно;вікно
+tafel;de;table;De tafel staat in de keuken.;huis;;table;стол;стіл
+stoel;de;chair;;huis;;chaise;стул;стілець
+keuken;de;kitchen;;huis;;cuisine;кухня;кухня
+bed;het;bed;;huis;;lit;кровать;ліжко
+boek;het;book;Ik lees het boek.;school;;livre;книга;книга
+school;de;school;;school;;école;школа;школа
+les;de;lesson;;school;;leçon;урок;урок
+universiteit;de;university;;school;-teit;université;университет;університет
+leraar;de;teacher;De leraar legt het uit.;werk;persoon;enseignant;учитель;учитель
+werk;het;work;;werk;;travail;работа;робота
+kantoor;het;office;;werk;;bureau;офис;офіс
+vergadering;de;meeting;De vergadering begint om negen uur.;werk;-ing;réunion;совещание;нарада
+gesprek;het;conversation;Het gesprek duurt lang.;werk;ge-;conversation;разговор;розмова
+man;de;man;;familie;persoon;homme;мужчина;чоловік
+vrouw;de;woman;;familie;persoon;femme;женщина;жінка
+kind;het;child;Het kind speelt buiten.;familie;;enfant;ребёнок;дитина
+meisje;het;girl;Het meisje lacht.;familie;-je;fille;девочка;дівчинка
+broodje;het;bread roll;Ik eet een broodje kaas.;eten;-je;petit pain;булочка;булочка
+brood;het;bread;;eten;;pain;хлеб;хліб
+kaas;de;cheese;;eten;;fromage;сыр;сир
+appel;de;apple;;eten;;pomme;яблоко;яблуко
+melk;de;milk;;eten;;lait;молоко;молоко
+water;het;water;;eten;;eau;вода;вода
+eten;het;food;Het eten is klaar.;eten;infinitief;nourriture;еда;їжа
+stad;de;city;;stad;;ville;город;місто
+gebouw;het;building;;stad;ge-;bâtiment;здание;будівля
+museum;het;museum;;stad;-um;musée;музей;музей
+station;het;station;;vervoer;;gare;вокзал;вокзал
+trein;de;train;De trein is te laat.;vervoer;;train;поезд;потяг
+fiets;de;bicycle;;vervoer;;vélo;велосипед;велосипед
+auto;de;car;;vervoer;;voiture;машина;автомобіль
+jaar;het;year;;tijd;;année;год;рік
+week;de;week;;tijd;;semaine;неделя;тиждень
+dag;de;day;;tijd;;jour;день;день
+boom;de;tree;;natuur;;arbre;дерево;дерево
+weer;het;weather;Het weer is mooi vandaag.;natuur;;temps (météo);погода;погода
+land;het;country;;algemeen;;pays;страна;країна
+vrijheid;de;freedom;;algemeen;-heid;liberté;свобода;свобода
+informatie;de;information;;algemeen;-tie;information;информация;інформація
+toerisme;het;tourism;;algemeen;-isme;tourisme;туризм;туризм

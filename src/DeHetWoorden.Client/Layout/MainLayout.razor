@@ -6,14 +6,20 @@
 <header class="topbar">
     <a class="brand" href="">De <span>of</span> Het?</a>
     <nav class="nav">
-        <NavLink href="train" Match="NavLinkMatch.Prefix">Train</NavLink>
-        <NavLink href="compete" Match="NavLinkMatch.Prefix">Compete</NavLink>
-        <NavLink href="medals">Medals</NavLink>
-        <NavLink href="account">@(Auth.IsLoggedIn ? "Account" : "Log in")</NavLink>
+        <NavLink href="train" Match="NavLinkMatch.Prefix">@L["nav.train"]</NavLink>
+        <NavLink href="compete" Match="NavLinkMatch.Prefix">@L["nav.compete"]</NavLink>
+        <NavLink href="medals">@L["nav.medals"]</NavLink>
+        <NavLink href="account">@(Auth.IsLoggedIn ? L["nav.account"] : L["nav.login"])</NavLink>
     </nav>
+    <select class="lang-select" aria-label="@L["lang.label"]" title="@L["lang.label"]" value="@L.Language" @onchange="ChangeLanguageAsync">
+        @foreach (var lang in Loc.Languages)
+        {
+            <option value="@lang.Code">@lang.Code.ToUpperInvariant() · @lang.Name</option>
+        }
+    </select>
     @if (_state is not null)
     {
-        <a class="mini-status" href="stats" title="Your statistics">
+        <a class="mini-status" href="stats" title="@L["nav.stats"]">
             <StatusIcon Icon="@StatusLevels.For(_state.TotalScore).Icon" Size="26" />
             <span>@_state.TotalScore.ToString("N0")</span>
         </a>
@@ -23,7 +29,7 @@
 <main class="page">
     @if (_state is null)
     {
-        <p class="muted">Loading…</p>
+        <p class="muted">@L["common.loading"]</p>
     }
     else
     {
@@ -43,6 +49,8 @@
         Store.Changed += Refresh;
         Auth.Changed += Refresh;
     }
+
+    private Task ChangeLanguageAsync(ChangeEventArgs e) => L.SetLanguageAsync(e.Value?.ToString() ?? "en");
 
     private void Refresh()
     {

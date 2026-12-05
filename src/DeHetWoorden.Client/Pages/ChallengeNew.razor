@@ -4,21 +4,21 @@
 @inject PlayerStore Store
 @inject NavigationManager Nav
 
-<PageTitle>New challenge — De of Het?</PageTitle>
-<h1>New challenge</h1>
-<p class="muted">Everyone gets the same words and plays whenever they like. One leaderboard for all.</p>
+<PageTitle>@L["compete.newChallenge"] — De of Het?</PageTitle>
+<h1>@L["compete.newChallenge"]</h1>
+<p class="muted">@L["challenge.intro"]</p>
 
 <form class="card form" @onsubmit="CreateAsync">
-    <label for="topic">Topic</label>
+    <label for="topic">@L["form.topic"]</label>
     <select id="topic" class="input" @bind="_topic">
-        <option value="">All topics</option>
+        <option value="">@L["form.allTopics"]</option>
         @foreach (var t in _topics)
         {
             <option value="@t">@t</option>
         }
     </select>
 
-    <span class="label">Number of words</span>
+    <span class="label">@L["form.wordCount"]</span>
     <div class="segmented">
         @foreach (var n in new[] { 10, 20, 30 })
         {
@@ -26,16 +26,16 @@
         }
     </div>
 
-    <span class="label">Open for</span>
+    <span class="label">@L["form.openFor"]</span>
     <div class="segmented">
-        @foreach (var (hours, label) in new[] { (1, "1 hour"), (24, "24 hours"), (168, "7 days") })
+        @foreach (var (hours, label) in new[] { (1, L["form.1h"]), (24, L["form.24h"]), (168, L["form.7d"]) })
         {
             <button type="button" class="@(_hours == hours ? "active" : "")" @onclick="() => _hours = hours">@label</button>
         }
     </div>
 
-    @if (_error is not null) { <p class="error">@_error</p> }
-    <button class="btn primary huge" type="submit" disabled="@_busy">Create challenge</button>
+    @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+    <button class="btn primary huge" type="submit" disabled="@_busy">@L["challenge.create"]</button>
 </form>
 
 @code {
