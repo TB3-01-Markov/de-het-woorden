@@ -53,7 +53,9 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var again = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(player, "Other", 2));
 
         Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
-        Assert.Equal("kostia 2", (await conflict.Content.ReadFromJsonAsync<ApiError>())!.Suggestion);
+        var error = (await conflict.Content.ReadFromJsonAsync<ApiError>())!;
+        Assert.Equal(ErrorCodes.NicknameTaken, error.Code);
+        Assert.Equal("kostia 2", error.Suggestion);
         Assert.Equal(first.ParticipantId, again.ParticipantId);
         Assert.Equal("Kostia", again.Nickname);
     }

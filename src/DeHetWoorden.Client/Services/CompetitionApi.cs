@@ -118,9 +118,9 @@ public sealed class CompetitionApi(HttpClient http, Browser browser)
         {
         }
 
-        return new ApiResult<T>(default, error ?? new ApiError($"Something went wrong ({(int)response.StatusCode})."), response.StatusCode);
+        return new ApiResult<T>(default, error ?? new ApiError(ErrorCodes.Unknown, $"Something went wrong ({(int)response.StatusCode})."), response.StatusCode);
     }
 
     private static ApiResult<T> Offline<T>() =>
-        new(default, new ApiError("No connection. Competitions need the internet."), HttpStatusCode.ServiceUnavailable);
+        new(default, ApiError.For(ErrorCodes.Offline), HttpStatusCode.ServiceUnavailable);
 }

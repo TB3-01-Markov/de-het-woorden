@@ -20,18 +20,18 @@ public static partial class Nicknames
     public static string Normalize(string? nickname) =>
         Spaces().Replace(nickname ?? string.Empty, " ").Trim();
 
-    /// <summary>Returns an error message, or null when the nickname is fine.</summary>
+    /// <summary>Returns an error code (<see cref="Contracts.ErrorCodes"/>), or null when the nickname is fine.</summary>
     public static string? Validate(string? nickname)
     {
         var nick = Normalize(nickname);
         if (nick.Length < MinLength || nick.Length > MaxLength)
         {
-            return $"Use {MinLength}–{MaxLength} characters.";
+            return Contracts.ErrorCodes.NicknameLength;
         }
 
         if (ContainsBlockedWord(nick))
         {
-            return "Please choose another nickname.";
+            return Contracts.ErrorCodes.NicknameBlocked;
         }
 
         return null;

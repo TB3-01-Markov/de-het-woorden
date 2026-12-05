@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Player;
 
 namespace DeHetWoorden.Client.Services;
@@ -140,24 +141,34 @@ public sealed class AuthService(HttpClient http, Browser browser, PlayerStore st
         return clone;
     }
 
-    internal static async Task<string> ErrorTextAsync(HttpResponseMessage response)
+    internal static async Task<string> ErrorTextAsync(HttpResponseMessage response) => (await ErrorAsync(response)).Error;
+
+    /// <summary>Reads an error response: our ApiError (with code), or Identity's validation problem details.</summary>
+    internal static async Task<ApiError> ErrorAsync(HttpResponseMessage response)
     {
         try
         {
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            if (doc.RootElement.TryGetProperty("errors", out var errors))
+            var root = doc.RootElement;
+            if (root.TryGetProperty("code", out var code) && root.TryGetProperty("error", out var error))
             {
-                return string.Join(" ", errors.EnumerateObject().SelectMany(e => e.Value.EnumerateArray().Select(v => v.GetString())));
+                return new ApiError(code.GetString() ?? ErrorCodes.Unknown, error.GetString() ?? "",
+                    root.TryGetProperty("suggestion", out var s) ? s.GetString() : null);
             }
 
-            if (doc.RootElement.TryGetProperty("error", out var error)) return error.GetString() ?? "Something went wrong.";
-            if (doc.RootElement.TryGetProperty("title", out var title)) return title.GetString() ?? "Something went wrong.";
+            if (root.TryGetProperty("errors", out var errors))
+            {
+                return new ApiError(ErrorCodes.Unknown,
+                    string.Join(" ", errors.EnumerateObject().SelectMany(e => e.Value.EnumerateArray().Select(v => v.GetString()))));
+            }
+
+            if (root.TryGetProperty("title", out var title)) return new ApiError(ErrorCodes.Unknown, title.GetString() ?? "");
         }
         catch (JsonException)
         {
         }
 
-        return $"Something went wrong ({(int)response.StatusCode}).";
+        return new ApiError(ErrorCodes.Unknown, $"Something went wrong ({(int)response.StatusCode}).");
     }
 
     private sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn);

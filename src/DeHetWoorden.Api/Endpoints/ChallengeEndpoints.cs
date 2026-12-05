@@ -21,13 +21,13 @@ public static class ChallengeEndpoints
         group.MapPost("", async (CreateChallengeRequest request, AppDbContext db, TimeProvider clock) =>
         {
             if (!AllowedWordCounts.Contains(request.WordCount))
-                return Results.BadRequest(new ApiError("Word count must be 10, 20 or 30."));
+                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Word count must be 10, 20 or 30."));
             if (!AllowedDurations.Contains(request.DurationHours))
-                return Results.BadRequest(new ApiError("Duration must be 1, 24 or 168 hours."));
+                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Duration must be 1, 24 or 168 hours."));
 
             var words = await PickWordsAsync(db, request.Topic, request.WordCount);
             if (words.Count == 0)
-                return Results.BadRequest(new ApiError("No words for this topic."));
+                return Results.BadRequest(ApiError.For(ErrorCodes.NoWords));
 
             var now = clock.GetUtcNow().UtcDateTime;
             var activeCodes = await db.Challenges.Where(r => r.ExpiresAt > now).Select(r => r.Code).ToListAsync();
@@ -54,7 +54,7 @@ public static class ChallengeEndpoints
         group.MapGet("/{code}", async (string code, AppDbContext db, TimeProvider clock) =>
         {
             var room = await FindRoomAsync(db, code);
-            if (room is null) return Results.NotFound(new ApiError("Challenge not found."));
+            if (room is null) return Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound));
 
             var now = clock.GetUtcNow().UtcDateTime;
             var count = await db.Participants.CountAsync(p => p.RoomId == room.Id && !p.IsKicked);
@@ -65,27 +65,27 @@ public static class ChallengeEndpoints
         group.MapPost("/{code}/join", async (string code, JoinRequest request, AppDbContext db, TimeProvider clock) =>
         {
             var room = await FindRoomAsync(db, code);
-            if (room is null) return Results.NotFound(new ApiError("Challenge not found."));
+            if (room is null) return Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound));
 
             var existing = await db.Participants.FirstOrDefaultAsync(p => p.RoomId == room.Id && p.PlayerId == request.PlayerId);
             if (existing is not null)
             {
                 return existing.IsKicked
-                    ? Results.Json(new ApiError("You were removed from this challenge."), statusCode: StatusCodes.Status403Forbidden)
+                    ? Results.Json(ApiError.For(ErrorCodes.Removed), statusCode: StatusCodes.Status403Forbidden)
                     : Results.Ok(new ChallengeJoinResponse(existing.Id, existing.PublicId, existing.Nickname, existing.NextIndex, existing.Score));
             }
 
             var now = clock.GetUtcNow().UtcDateTime;
-            if (now >= room.ExpiresAt) return Results.Json(new ApiError("This challenge has ended."), statusCode: StatusCodes.Status410Gone);
+            if (now >= room.ExpiresAt) return Results.Json(ApiError.For(ErrorCodes.ChallengeEnded), statusCode: StatusCodes.Status410Gone);
 
             var nick = Nicknames.Normalize(request.Nickname);
             var error = Nicknames.Validate(nick);
-            if (error is not null) return Results.BadRequest(new ApiError(error));
+            if (error is not null) return Results.BadRequest(ApiError.For(error));
 
             var names = await db.Participants.Where(p => p.RoomId == room.Id).Select(p => p.Nickname).ToListAsync();
-            if (names.Count >= MaxParticipants) return Results.BadRequest(new ApiError("This challenge is full."));
+            if (names.Count >= MaxParticipants) return Results.BadRequest(ApiError.For(ErrorCodes.ChallengeFull));
             if (Nicknames.IsTaken(nick, names))
-                return Results.Conflict(new ApiError("This nickname is taken.", Nicknames.Suggest(nick, names)));
+                return Results.Conflict(ApiError.For(ErrorCodes.NicknameTaken, Nicknames.Suggest(nick, names)));
 
             var participant = new Participant
             {
@@ -108,7 +108,7 @@ public static class ChallengeEndpoints
 
             var now = clock.GetUtcNow().UtcDateTime;
             if (now >= room!.ExpiresAt)
-                return Results.Json(new ApiError("This challenge has ended."), statusCode: StatusCodes.Status410Gone);
+                return Results.Json(ApiError.For(ErrorCodes.ChallengeEnded), statusCode: StatusCodes.Status410Gone);
 
             // The clock starts when the word is first sent. Asking again does not reset it.
             if (participant.IssuedIndex != participant.NextIndex)
@@ -122,7 +122,7 @@ public static class ChallengeEndpoints
                 catch (DbUpdateConcurrencyException)
                 {
                     // An answer for the previous word was saved at the same moment.
-                    return Results.Conflict(new ApiError("Please try again."));
+                    return Results.Conflict(ApiError.For(ErrorCodes.TryAgain));
                 }
             }
 
@@ -135,7 +135,7 @@ public static class ChallengeEndpoints
             if (problem is not null) return problem;
 
             if (request.Index != participant!.NextIndex || participant.IssuedIndex != request.Index || participant.IssuedAt is null)
-                return Results.Conflict(new ApiError("Ask for the next word first."));
+                return Results.Conflict(ApiError.For(ErrorCodes.NextWordFirst));
 
             var words = await db.ChallengeWords.Where(w => w.RoomId == room!.Id).OrderBy(w => w.Order).ToListAsync();
             var word = words[request.Index];
@@ -165,7 +165,7 @@ public static class ChallengeEndpoints
             catch (DbUpdateConcurrencyException)
             {
                 // The same answer arrived twice at the same time (double tap, retry): only the first counts.
-                return Results.Conflict(new ApiError("This answer was already received."));
+                return Results.Conflict(ApiError.For(ErrorCodes.AlreadyAnswered));
             }
 
             var withArticle = $"{word.Article.ToString().ToLowerInvariant()} {word.Text}";
@@ -175,7 +175,7 @@ public static class ChallengeEndpoints
         group.MapGet("/{code}/leaderboard", async (string code, AppDbContext db) =>
         {
             var room = await FindRoomAsync(db, code);
-            if (room is null) return Results.NotFound(new ApiError("Challenge not found."));
+            if (room is null) return Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound));
 
             var rows = await db.Participants.AsNoTracking()
                 .Where(p => p.RoomId == room.Id && !p.IsKicked)
@@ -188,9 +188,9 @@ public static class ChallengeEndpoints
         group.MapDelete("/{code}/participants/{publicId:guid}", async (string code, Guid publicId, HttpRequest request, AppDbContext db) =>
         {
             var room = await FindRoomAsync(db, code);
-            if (room is null) return Results.NotFound(new ApiError("Challenge not found."));
+            if (room is null) return Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound));
             if (!HostTokens.Matches(request.Headers[HostTokens.Header], room.HostTokenHash))
-                return Results.Json(new ApiError("Only the host can remove players."), statusCode: StatusCodes.Status403Forbidden);
+                return Results.Json(ApiError.For(ErrorCodes.HostOnly), statusCode: StatusCodes.Status403Forbidden);
 
             var participant = await db.Participants.FirstOrDefaultAsync(p => p.RoomId == room.Id && p.PublicId == publicId);
             if (participant is null) return Results.NotFound();
@@ -222,12 +222,12 @@ public static class ChallengeEndpoints
     private static async Task<(ChallengeRoom? Room, Participant? Participant, IResult? Problem)> LoadAsync(AppDbContext db, string code, Guid participantId)
     {
         var room = await FindRoomAsync(db, code);
-        if (room is null) return (null, null, Results.NotFound(new ApiError("Challenge not found.")));
+        if (room is null) return (null, null, Results.NotFound(ApiError.For(ErrorCodes.ChallengeNotFound)));
 
         var participant = await db.Participants.FirstOrDefaultAsync(p => p.Id == participantId && p.RoomId == room.Id);
-        if (participant is null) return (room, null, Results.NotFound(new ApiError("Join the challenge first.")));
+        if (participant is null) return (room, null, Results.NotFound(ApiError.For(ErrorCodes.NotJoined)));
         if (participant.IsKicked)
-            return (room, participant, Results.Json(new ApiError("You were removed from this challenge."), statusCode: StatusCodes.Status403Forbidden));
+            return (room, participant, Results.Json(ApiError.For(ErrorCodes.Removed), statusCode: StatusCodes.Status403Forbidden));
 
         return (room, participant, null);
     }

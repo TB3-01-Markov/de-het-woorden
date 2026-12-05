@@ -13,7 +13,7 @@
 <div class="live-play">
     @if (_fatal is not null)
     {
-        <p class="error big">@L.Server(_fatal)</p>
+        <p class="error big">@_fatal</p>
         <a class="btn" href="">@L["common.home"]</a>
     }
     else if (_joined is null)
@@ -22,7 +22,7 @@
         <form class="card form" @onsubmit="JoinAsync">
             <label for="nick">@L["form.nickname"]</label>
             <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
-            @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+            @if (_error is not null) { <p class="error">@_error</p> }
             @if (_suggestion is not null)
             {
                 <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", _suggestion]</button>
@@ -186,13 +186,13 @@
         _busy = false;
         if (!result.Ok)
         {
-            if (result.Error is "Game not found." or "This game has ended." or "You were removed from this game.")
+            if (result.Error?.Code is ErrorCodes.GameNotFound or ErrorCodes.GameEnded or ErrorCodes.Removed)
             {
-                _fatal = result.Error;
+                _fatal = L.Error(result.Error);
             }
 
-            _error = result.Error;
-            _suggestion = result.Suggestion;
+            _error = L.Error(result.Error);
+            _suggestion = result.Error?.Suggestion;
             StateHasChanged();
             return;
         }

@@ -33,7 +33,7 @@
         }
     </div>
 
-    @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+    @if (_error is not null) { <p class="error">@_error</p> }
     <button class="btn primary huge" type="submit" disabled="@_busy">@L["challenge.create"]</button>
 </form>
 
@@ -59,7 +59,7 @@
         }
         else
         {
-            _error = result.Error?.Error;
+            _error = L.Error(result.Error);
         }
     }
 }

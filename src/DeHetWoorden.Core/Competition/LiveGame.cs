@@ -72,42 +72,42 @@ public sealed class LiveGame
     {
         if (_kicked.Contains(playerId))
         {
-            return new LiveJoinResult(false, "You were removed from this game.", null, null, null, null);
+            return LiveJoinResult.Fail(ErrorCodes.Removed);
         }
 
         // Reconnect: same device, same nickname, score kept.
         if (_players.TryGetValue(playerId, out var existing))
         {
             existing.Connected = true;
-            return new LiveJoinResult(true, null, null, existing.Nickname, existing.PublicId, Snapshot(now));
+            return LiveJoinResult.Success(existing.Nickname, existing.PublicId, Snapshot(now));
         }
 
         if (Phase == LivePhase.Finished)
         {
-            return new LiveJoinResult(false, "This game has ended.", null, null, null, null);
+            return LiveJoinResult.Fail(ErrorCodes.GameEnded);
         }
 
         if (_players.Count >= MaxPlayers)
         {
-            return new LiveJoinResult(false, $"This game is full ({MaxPlayers} players).", null, null, null, null);
+            return LiveJoinResult.Fail(ErrorCodes.GameFull);
         }
 
         var nick = Nicknames.Normalize(nickname);
         var error = Nicknames.Validate(nick);
         if (error is not null)
         {
-            return new LiveJoinResult(false, error, null, null, null, null);
+            return LiveJoinResult.Fail(error);
         }
 
         var names = _players.Values.Select(p => p.Nickname).ToList();
         if (Nicknames.IsTaken(nick, names))
         {
-            return new LiveJoinResult(false, "This nickname is taken.", Nicknames.Suggest(nick, names), null, null, null);
+            return LiveJoinResult.Fail(ErrorCodes.NicknameTaken, Nicknames.Suggest(nick, names));
         }
 
         var participant = new LiveParticipant { PlayerId = playerId, Nickname = nick, StatusLevel = statusLevel };
         _players[playerId] = participant;
-        return new LiveJoinResult(true, null, null, nick, participant.PublicId, Snapshot(now));
+        return LiveJoinResult.Success(nick, participant.PublicId, Snapshot(now));
     }
 
     /// <summary>Removes a player by public id; they cannot join again from the same device.</summary>

@@ -1,4 +1,5 @@
 using DeHetWoorden.Core.Competition;
+using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Words;
 using static DeHetWoorden.Tests.TestData;
 
@@ -20,7 +21,8 @@ public class LiveGameTests
         var result = game.Join(Bram, "anna", 1, Now);
 
         Assert.False(result.Ok);
-        Assert.Equal("anna 2", result.Suggestion);
+        Assert.Equal(ErrorCodes.NicknameTaken, result.Error?.Code);
+        Assert.Equal("anna 2", result.Error?.Suggestion);
     }
 
     [Fact]

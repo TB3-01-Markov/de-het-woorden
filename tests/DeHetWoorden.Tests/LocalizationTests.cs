@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Words;
 
 namespace DeHetWoorden.Tests;
@@ -58,6 +59,16 @@ public partial class LocalizationTests
         foreach (var medal in Medals.All)
         {
             Assert.True(Texts.All.ContainsKey("medal." + medal.Code), medal.Code);
+        }
+    }
+
+    [Fact]
+    public void EveryErrorCode_IsTranslated()
+    {
+        // Unknown and word_invalid deliberately show the server's (more detailed) English text.
+        foreach (var code in ErrorCodes.All.Except([ErrorCodes.Unknown, ErrorCodes.WordInvalid]))
+        {
+            Assert.True(Texts.All.ContainsKey("err." + code), $"err.{code} is missing in Texts");
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Words;
 using Microsoft.JSInterop;
 
@@ -86,9 +87,16 @@ public sealed class Loc(IJSRuntime js)
         }
     }
 
-    /// <summary>Server messages are in English; known ones are translated here, others are shown as they are.</summary>
-    public string Server(string? message) =>
-        message is null ? "" : Texts.All.ContainsKey("srv." + message) ? this["srv." + message] : message;
+    /// <summary>
+    /// Text for an API error: translated by its code when the client knows the code,
+    /// otherwise the English text from the server (e.g. detailed admin validation messages).
+    /// </summary>
+    public string? Error(ApiError? error) =>
+        error is null ? null : Texts.All.ContainsKey("err." + error.Code) ? this["err." + error.Code] : error.Error;
+
+    /// <summary>Text for an error code alone (SignalR hub errors carry only the code).</summary>
+    public string ErrorCode(string code) =>
+        Texts.All.ContainsKey("err." + code) ? this["err." + code] : ErrorCodes.Describe(code);
 
     public string? Translation(Word word) => word.TranslationFor(Language);
 

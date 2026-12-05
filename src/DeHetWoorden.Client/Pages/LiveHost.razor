@@ -10,7 +10,7 @@
 <div class="live-host">
     @if (_error is not null)
     {
-        <p class="error">@L.Server(_error)</p>
+        <p class="error">@_error</p>
         <a class="btn" href="live/new">@L["live.newGame"]</a>
     }
     else if (_state is null)
@@ -67,7 +67,7 @@
                 </span>
             }
         </div>
-        @if (_startError is not null) { <p class="error">@L.Server(_startError)</p> }
+        @if (_startError is not null) { <p class="error">@_startError</p> }
         <button class="btn primary huge" disabled="@(_state.Players.Count == 0 || _starting)" @onclick="StartAsync">@L["live.start"]</button>
     }
 </div>
@@ -119,7 +119,7 @@
         }
         catch (Exception ex)
         {
-            _error = ex is HubException ? ex.Message.Split(": ").Last() : L["live.connectFailed"];
+            _error = ex is HubException ? L.ErrorCode(HubErrorCode(ex)) : L["live.connectFailed"];
         }
 
         _ticker = new System.Threading.Timer(_ => { if (_question is not null && _reveal is null) InvokeAsync(StateHasChanged); }, null, 250, 250);
@@ -148,10 +148,13 @@
         }
         catch (HubException ex)
         {
-            _startError = ex.Message.Split(": ").Last();
+            _startError = L.ErrorCode(HubErrorCode(ex));
             _starting = false;
         }
     }
+
+    /// <summary>The hub sends an error code as the message; the client sees "…HubException: code".</summary>
+    private static string HubErrorCode(Exception ex) => ex.Message.Split(": ").Last().Trim();
 
     private Task KickAsync(Guid publicId) => _hub!.InvokeAsync("Kick", Code, _token, publicId);
 

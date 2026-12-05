@@ -41,7 +41,8 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var join = await player.InvokeAsync<LiveJoinResult>("JoinAsPlayer", created.Code, Guid.NewGuid(), "Anna", 1);
         Assert.True(join.Ok);
 
-        await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync("Start", created.Code, "wrong-token"));
+        var notHost = await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync("Start", created.Code, "wrong-token"));
+        Assert.EndsWith(ErrorCodes.HostOnly, notHost.Message); // the client translates by this code
         await host.InvokeAsync("Start", created.Code, created.HostToken);
 
         var q = await question.Task.WaitAsync(TimeSpan.FromSeconds(10));

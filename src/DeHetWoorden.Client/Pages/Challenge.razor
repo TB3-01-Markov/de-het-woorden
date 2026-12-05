@@ -9,7 +9,7 @@
 @if (_error is not null && _info is null)
 {
     <h1>@L["home.challenge"] @Code</h1>
-    <p class="error">@L.Server(_error)</p>
+    <p class="error">@_error</p>
     <a class="btn" href="compete">@L["common.back"]</a>
 }
 else if (_info is null)
@@ -39,7 +39,7 @@ else
             <form class="card form" @onsubmit="JoinAsync">
                 <label for="nick">@L["form.nickname"]</label>
                 <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
-                @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+                @if (_error is not null) { <p class="error">@_error</p> }
                 @if (_suggestion is not null)
                 {
                     <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", _suggestion]</button>
@@ -60,7 +60,7 @@ else
                     @if (_answer is { Points: > 0 }) { <div class="points-pop" @key="_word.Index">+@_answer.Points</div> }
                 </div>
                 <AnswerButtons Disabled="_answer is not null || _busy" Chosen="_chosen" Correct="_answer?.CorrectArticle" OnAnswer="AnswerAsync" />
-                @if (_error is not null) { <p class="error">@L.Server(_error)</p> }
+                @if (_error is not null) { <p class="error">@_error</p> }
             </div>
             break;
 
@@ -119,7 +119,7 @@ else
         var info = await Api.ChallengeAsync(Code);
         if (!info.Ok)
         {
-            _error = info.Error?.Error;
+            _error = L.Error(info.Error);
             return;
         }
 
@@ -136,7 +136,7 @@ else
             var join = await Api.JoinChallengeAsync(Code, new JoinRequest(Store.State.PlayerId, _membership.Nickname, CurrentLevel));
             if (!join.Ok)
             {
-                _error = join.Error?.Error;
+                _error = L.Error(join.Error);
                 _phase = Phase.Done;
             }
             else
@@ -160,7 +160,7 @@ else
         _busy = false;
         if (!result.Ok)
         {
-            _error = result.Error?.Error;
+            _error = L.Error(result.Error);
             _suggestion = result.Error?.Suggestion;
             return;
         }
@@ -184,7 +184,7 @@ else
         var next = await Api.NextAsync(Code, _membership!.ParticipantId);
         if (!next.Ok)
         {
-            _error = next.Error?.Error;
+            _error = L.Error(next.Error);
             _phase = Phase.Done;
             await FinishAsync();
             return;
@@ -213,7 +213,7 @@ else
         _busy = false;
         if (!result.Ok)
         {
-            _error = result.Error?.Error;
+            _error = L.Error(result.Error);
             return;
         }
 

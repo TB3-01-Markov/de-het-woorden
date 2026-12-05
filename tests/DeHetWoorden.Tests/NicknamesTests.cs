@@ -1,4 +1,5 @@
 using DeHetWoorden.Core.Competition;
+using DeHetWoorden.Core.Contracts;
 
 namespace DeHetWoorden.Tests;
 
@@ -17,6 +18,11 @@ public class NicknamesTests
     [InlineData("kut")]
     [InlineData("xKl00tzakx")]
     public void Validate_RejectsBadNames(string nick) => Assert.NotNull(Nicknames.Validate(nick));
+
+    [Theory]
+    [InlineData("a", ErrorCodes.NicknameLength)]
+    [InlineData("kut", ErrorCodes.NicknameBlocked)]
+    public void Validate_ReturnsErrorCode(string nick, string code) => Assert.Equal(code, Nicknames.Validate(nick));
 
     [Fact]
     public void Suggest_ReturnsFirstFreeNumber() =>

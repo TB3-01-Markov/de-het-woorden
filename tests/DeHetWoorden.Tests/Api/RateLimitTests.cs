@@ -34,7 +34,8 @@ public class RateLimitTests
             Assert.Equal(HttpStatusCode.ServiceUnavailable, secondLive.StatusCode); // only one live game at a time
             Assert.Equal(HttpStatusCode.OK, challenge.StatusCode);
             Assert.Equal(HttpStatusCode.TooManyRequests, tooMany.StatusCode);  // 4th room creation in the window
-            Assert.NotNull(await tooMany.Content.ReadFromJsonAsync<ApiError>());
+            Assert.Equal(ErrorCodes.RateLimited, (await tooMany.Content.ReadFromJsonAsync<ApiError>())?.Code);
+            Assert.Equal(ErrorCodes.TooManyGames, (await secondLive.Content.ReadFromJsonAsync<ApiError>())?.Code);
         }
         finally
         {

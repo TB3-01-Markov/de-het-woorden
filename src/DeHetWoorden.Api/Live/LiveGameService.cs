@@ -55,7 +55,7 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
         var game = Find(code);
         if (game is null)
         {
-            return new LiveJoinResult(false, "Game not found.", null, null, null, null);
+            return LiveJoinResult.Fail(ErrorCodes.GameNotFound);
         }
 
         LiveJoinResult result;
@@ -73,8 +73,8 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
         var game = RequireHost(code, hostToken);
         lock (game)
         {
-            if (game.Phase != LivePhase.Lobby) throw new HubException("The game has already started.");
-            if (game.Players.Count == 0) throw new HubException("Wait for at least one player.");
+            if (game.Phase != LivePhase.Lobby) throw new HubException(ErrorCodes.GameStarted);
+            if (game.Players.Count == 0) throw new HubException(ErrorCodes.NoPlayers);
             game.Start(Now);
         }
 
@@ -224,11 +224,11 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
 
     private LiveGame RequireHost(string code, string hostToken)
     {
-        var game = Find(code) ?? throw new HubException("Game not found.");
+        var game = Find(code) ?? throw new HubException(ErrorCodes.GameNotFound);
         if (!CryptographicOperations.FixedTimeEquals(
                 System.Text.Encoding.UTF8.GetBytes(game.HostToken), System.Text.Encoding.UTF8.GetBytes(hostToken ?? "")))
         {
-            throw new HubException("Only the host can do this.");
+            throw new HubException(ErrorCodes.HostOnly);
         }
 
         return game;

@@ -32,7 +32,7 @@ else
         <input class="input" placeholder="@L["common.search"]" @bind="_search" @bind:event="oninput" />
         <button class="btn primary" @onclick="New">@L["admin.newWord"]</button>
     </div>
-    @if (_message is not null) { <p class="error">@L.Server(_message)</p> }
+    @if (_message is not null) { <p class="error">@_message</p> }
 
     <div class="table-wrap">
         <table class="words-table">
@@ -105,7 +105,7 @@ else
     {
         if (_editing is null) return;
         var dto = _editing.ToDto();
-        _message = dto.Id == 0 ? await AdminClient.CreateAsync(dto) : await AdminClient.UpdateAsync(dto);
+        _message = L.Error(dto.Id == 0 ? await AdminClient.CreateAsync(dto) : await AdminClient.UpdateAsync(dto));
         if (_message is null)
         {
             _editing = null;
@@ -115,14 +115,15 @@ else
 
     private async Task DeleteAsync(WordDto w)
     {
-        _message = await AdminClient.DeleteAsync(w.Id);
+        _message = L.Error(await AdminClient.DeleteAsync(w.Id));
         if (_message is null) await LoadAsync();
     }
 
     private async Task ImportAsync()
     {
         _busy = true;
-        (_import, _message) = await AdminClient.ImportAsync(_csv);
+        (_import, var error) = await AdminClient.ImportAsync(_csv);
+        _message = L.Error(error);
         _busy = false;
         if (_import is not null) await LoadAsync();
     }

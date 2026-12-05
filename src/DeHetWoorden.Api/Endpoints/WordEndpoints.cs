@@ -19,9 +19,9 @@ public static class WordEndpoints
         admin.MapPost("/words", async (WordDto dto, AppDbContext db) =>
         {
             var error = Validate(dto);
-            if (error is not null) return Results.BadRequest(new ApiError(error));
+            if (error is not null) return Results.BadRequest(new ApiError(ErrorCodes.WordInvalid, error));
             if (await db.Words.AnyAsync(w => w.Text == dto.Text.Trim()))
-                return Results.Conflict(new ApiError($"\"{dto.Text}\" already exists."));
+                return Results.Conflict(new ApiError(ErrorCodes.WordExists, $"\"{dto.Text}\" already exists."));
 
             var entity = new WordEntity { Text = "", Translation = "" };
             Apply(entity, dto);
@@ -35,9 +35,9 @@ public static class WordEndpoints
             var entity = await db.Words.FindAsync(id);
             if (entity is null) return Results.NotFound();
             var error = Validate(dto);
-            if (error is not null) return Results.BadRequest(new ApiError(error));
+            if (error is not null) return Results.BadRequest(new ApiError(ErrorCodes.WordInvalid, error));
             if (await db.Words.AnyAsync(w => w.Id != id && w.Text == dto.Text.Trim()))
-                return Results.Conflict(new ApiError($"\"{dto.Text}\" already exists."));
+                return Results.Conflict(new ApiError(ErrorCodes.WordExists, $"\"{dto.Text}\" already exists."));
 
             Apply(entity, dto);
             await db.SaveChangesAsync();

@@ -48,7 +48,7 @@ public static class RateLimitSetup
         {
             limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             limiter.OnRejected = (context, token) => new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(
-                new ApiError("Too many requests. Please wait a moment and try again."), token));
+                ApiError.For(ErrorCodes.RateLimited), token));
 
             limiter.AddPolicy(CreateRoom, http => PerIp(http, options, options.CreateRoomPer10Minutes, TimeSpan.FromMinutes(10)));
             limiter.AddPolicy(JoinRoom, http => PerIp(http, options, options.JoinPerMinute, TimeSpan.FromMinutes(1)));

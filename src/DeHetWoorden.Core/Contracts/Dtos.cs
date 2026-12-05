@@ -14,7 +14,13 @@ public sealed record WordDto(
 public sealed record ImportWordsRequest(string Csv);
 public sealed record ImportWordsResponse(int Added, IReadOnlyList<string> SkippedDuplicates, IReadOnlyList<string> Errors);
 
-public sealed record ApiError(string Error, string? Suggestion = null);
+/// <param name="Code">Stable code from <see cref="ErrorCodes"/>; clients decide and translate by it.</param>
+/// <param name="Error">English description (default text).</param>
+/// <param name="Suggestion">For a taken nickname: a free variant to offer.</param>
+public sealed record ApiError(string Code, string Error, string? Suggestion = null)
+{
+    public static ApiError For(string code, string? suggestion = null) => new(code, ErrorCodes.Describe(code), suggestion);
+}
 
 public sealed record JoinRequest(Guid PlayerId, string Nickname, int StatusLevel);
 
@@ -55,7 +61,11 @@ public sealed record LiveState(
     LiveQuestion? Question,
     LiveReveal? Reveal,
     IReadOnlyList<LeaderboardEntry>? Final);
-public sealed record LiveJoinResult(bool Ok, string? Error, string? Suggestion, string? Nickname, Guid? PublicId, LiveState? State);
+public sealed record LiveJoinResult(bool Ok, ApiError? Error, string? Nickname, Guid? PublicId, LiveState? State)
+{
+    public static LiveJoinResult Fail(string code, string? suggestion = null) => new(false, ApiError.For(code, suggestion), null, null, null);
+    public static LiveJoinResult Success(string nickname, Guid publicId, LiveState state) => new(true, null, nickname, publicId, state);
+}
 
 /// <summary>Names of SignalR client methods the server calls.</summary>
 public static class LiveEvents
