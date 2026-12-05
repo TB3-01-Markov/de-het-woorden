@@ -2,7 +2,10 @@
 
 <div class="share-panel">
     <div class="share-code">@Code</div>
-    <img class="qr" src="@CompetitionApi.QrUrl(Path)" alt="QR code to join @Code" width="180" height="180" />
+    @if (_url.Length > 0)
+    {
+        <img class="qr" src="@CompetitionApi.QrUrl(_url)" alt="QR code to join @Code" width="180" height="180" />
+    }
     <div class="share-url">@_url</div>
     <div class="row">
         <button class="btn" @onclick="CopyAsync">@(_copied ? "Copied!" : "Copy link")</button>

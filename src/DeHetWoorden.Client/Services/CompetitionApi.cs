@@ -46,7 +46,8 @@ public sealed class CompetitionApi(HttpClient http, Browser browser)
         }
     }
 
-    public static string QrUrl(string path) => $"api/qr?path={Uri.EscapeDataString(path)}";
+    /// <param name="joinUrl">The full join link as the browser sees it, e.g. https://site/c/HET-4821.</param>
+    public static string QrUrl(string joinUrl) => $"api/qr?url={Uri.EscapeDataString(joinUrl)}";
 
     public async Task<RoomMembership?> MembershipAsync(string code) =>
         (await browser.GetJsonAsync<Dictionary<string, RoomMembership>>(RoomsKey))?.GetValueOrDefault(code.ToUpperInvariant());

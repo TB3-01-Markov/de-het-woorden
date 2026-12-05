@@ -94,12 +94,16 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task QrCode_IsAnSvgForJoinLinksOnly()
     {
-        var ok = await _http.GetAsync("/api/qr?path=/c/HET-1234");
-        var bad = await _http.GetAsync("/api/qr?path=https://evil.example");
+        var ok = await _http.GetAsync("/api/qr?url=" + Uri.EscapeDataString("https://dehetwoorden.example/c/HET-1234"));
+        var otherPath = await _http.GetAsync("/api/qr?url=" + Uri.EscapeDataString("https://evil.example/login"));
+        var withQuery = await _http.GetAsync("/api/qr?url=" + Uri.EscapeDataString("https://x.example/c/HET-1234?x=1"));
+        var badScheme = await _http.GetAsync("/api/qr?url=" + Uri.EscapeDataString("javascript:alert(1)//c/HET-1234"));
 
         Assert.Equal("image/svg+xml", ok.Content.Headers.ContentType?.MediaType);
         Assert.Contains("<svg", await ok.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, otherPath.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withQuery.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, badScheme.StatusCode);
     }
 
     private async Task PlayAsync(string code, Guid participantId, Func<string, Article> choose)
