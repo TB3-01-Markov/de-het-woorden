@@ -69,12 +69,22 @@ dotnet run --project src/DeHetWoorden.Api        # app + API on http://localhost
 
 The SQLite database (`dehetwoorden.db`) is created and filled with the starter word list on first run.
 
-To use the admin page, set the admin e-mail, then create an account with that e-mail in the app:
+### Admin page
+
+The admin account is created at startup from two settings. Without both, there is no admin page.
+Never put the password in `appsettings.json` — the repository is public.
+
+Locally (stored outside the project folder):
 
 ```bash
 dotnet user-secrets set "Admin:Email" "you@example.com" --project src/DeHetWoorden.Api
-# or: Admin__Email=you@example.com dotnet run --project src/DeHetWoorden.Api
+dotnet user-secrets set "Admin:Password" "a-long-unique-password-1" --project src/DeHetWoorden.Api
 ```
+
+On a hosting platform: environment variables `Admin__Email` and `Admin__Password` (mark the password as secret).
+The password needs at least 8 characters with a digit and a lower-case letter. Log in on the Account page
+with these credentials. Because the account exists before anyone can register, nobody else can claim
+the admin e-mail; if someone registered it earlier, the configured password replaces theirs.
 
 ## Word list
 

@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- For `dotnet user-secrets` (admin e-mail and password in development). -->
+    <UserSecretsId>02fe0765-9b16-4765-91b1-3af256ca5b85</UserSecretsId>
   </PropertyGroup>
 
   <!--

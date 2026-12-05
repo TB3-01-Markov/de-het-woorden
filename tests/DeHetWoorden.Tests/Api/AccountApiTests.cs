@@ -4,6 +4,9 @@ using System.Net.Http.Json;
 using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Player;
 using DeHetWoorden.Core.Words;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 
 namespace DeHetWoorden.Tests.Api;
 
@@ -11,15 +14,26 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private sealed record Token(string AccessToken, string RefreshToken, int ExpiresIn);
 
-    private async Task<HttpClient> LoginAsync(string email)
+    private const string Password = "geheim123";
+
+    private static async Task<HttpResponseMessage> RegisterAsync(HttpClient http, string email, string password = Password) =>
+        await http.PostAsJsonAsync("/api/auth/register", new { email, password });
+
+    private static async Task<HttpClient?> LoginAsync(HttpClient http, string email, string password = Password)
     {
-        var http = factory.CreateClient();
-        var register = await http.PostAsJsonAsync("/api/auth/register", new { email, password = "geheim123" });
-        Assert.True(register.IsSuccessStatusCode, await register.Content.ReadAsStringAsync());
-        var login = await http.PostAsJsonAsync("/api/auth/login", new { email, password = "geheim123" });
+        var login = await http.PostAsJsonAsync("/api/auth/login", new { email, password });
+        if (!login.IsSuccessStatusCode) return null;
         var token = await login.Content.ReadFromJsonAsync<Token>();
         http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token!.AccessToken);
         return http;
+    }
+
+    private async Task<HttpClient> NewUserAsync(string email)
+    {
+        var http = factory.CreateClient();
+        var register = await RegisterAsync(http, email);
+        Assert.True(register.IsSuccessStatusCode, await register.Content.ReadAsStringAsync());
+        return (await LoginAsync(http, email))!;
     }
 
     [Fact]
@@ -33,7 +47,7 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Progress_FromTwoDevices_IsMerged()
     {
-        var http = await LoginAsync("anna@example.com");
+        var http = await NewUserAsync("anna@example.com");
         var now = DateTime.UtcNow;
 
         var laptop = new PlayerState { TotalScore = 200 };
@@ -56,11 +70,24 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task AdminEmail_CannotBeRegistered_ByAnyoneElse()
+    {
+        // REVIEW.md item 2: the admin account exists from startup, so its e-mail cannot be claimed.
+        var response = await RegisterAsync(factory.CreateClient(), ApiFactory.AdminEmail, "attacker-123");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(await LoginAsync(factory.CreateClient(), ApiFactory.AdminEmail, "attacker-123"));
+    }
+
+    [Fact]
     public async Task Admin_CanEditWords_OthersCannot()
     {
-        var user = await LoginAsync("bram@example.com");
-        var admin = await LoginAsync(ApiFactory.AdminEmail);
+        var user = await NewUserAsync("bram@example.com");
+        var admin = (await LoginAsync(factory.CreateClient(), ApiFactory.AdminEmail, ApiFactory.AdminPassword))!;
         var word = new WordDto(0, "tafelkleed", Article.Het, "tablecloth", null, "huis", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/admin/check")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/check")).StatusCode);
 
         var forbidden = await user.PostAsJsonAsync("/api/admin/words", word);
         var created = await admin.PostAsJsonAsync("/api/admin/words", word);
@@ -78,4 +105,41 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Contains(words!, w => w.Text == "tafelkleed");
         Assert.Contains(words!, w => w.Text == "lamp");
     }
+
+    [Fact]
+    public async Task WithoutAdminPassword_NobodyIsAdmin_AndAnEarlierSquatterIsLockedOutOnceConfigured()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dhw-admin-{Guid.NewGuid():N}.db");
+        try
+        {
+            // 1. Admin not configured: someone registers the future admin e-mail. They must not be admin.
+            await using (var noAdmin = Factory(path, password: null))
+            {
+                var http = noAdmin.CreateClient();
+                Assert.True((await RegisterAsync(http, ApiFactory.AdminEmail, "squatter-123")).IsSuccessStatusCode);
+                var squatter = (await LoginAsync(http, ApiFactory.AdminEmail, "squatter-123"))!;
+                Assert.Equal(HttpStatusCode.Forbidden, (await squatter.GetAsync("/api/admin/check")).StatusCode);
+            }
+
+            // 2. Admin configured: the configured password wins, the squatter's password stops working.
+            await using var withAdmin = Factory(path, ApiFactory.AdminPassword);
+            Assert.Null(await LoginAsync(withAdmin.CreateClient(), ApiFactory.AdminEmail, "squatter-123"));
+            var admin = (await LoginAsync(withAdmin.CreateClient(), ApiFactory.AdminEmail, ApiFactory.AdminPassword))!;
+            Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/check")).StatusCode);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+
+    private static WebApplicationFactory<Program> Factory(string dbPath, string? password) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseEnvironment("Testing");
+            b.UseSetting("ConnectionStrings:Default", $"Data Source={dbPath}");
+            b.UseSetting("Admin:Email", ApiFactory.AdminEmail);
+            b.UseSetting("Admin:Password", password ?? "");
+        });
 }

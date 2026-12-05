@@ -2,7 +2,9 @@ using System.Net.Http.Json;
 using DeHetWoorden.Core.Contracts;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using DeHetWoorden.Api.Data;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace DeHetWoorden.Tests.Api;
 
@@ -14,17 +16,17 @@ public class DatabaseUpgradeTests
         var path = Path.Combine(Path.GetTempPath(), $"dhw-old-{Guid.NewGuid():N}.db");
         try
         {
-            // A database as created by the previous version: Words table without translation columns.
-            using (var connection = new SqliteConnection($"Data Source={path}"))
+            // A database as created by the previous version: the full schema, but Words without translation columns.
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path}").Options;
+            await using (var db = new AppDbContext(options))
             {
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = """
-                    CREATE TABLE Words (Id INTEGER PRIMARY KEY AUTOINCREMENT, Text TEXT NOT NULL COLLATE NOCASE, Article TEXT NOT NULL,
-                        Translation TEXT NOT NULL, Example TEXT NULL, Topic TEXT NULL, RuleTag TEXT NULL);
+                await db.Database.EnsureCreatedAsync();
+                await db.Database.ExecuteSqlRawAsync("""
+                    ALTER TABLE Words DROP COLUMN TranslationFr;
+                    ALTER TABLE Words DROP COLUMN TranslationRu;
+                    ALTER TABLE Words DROP COLUMN TranslationUk;
                     INSERT INTO Words (Text, Article, Translation) VALUES ('huis', 'Het', 'house'), ('tafelkleed', 'Het', 'tablecloth');
-                    """;
-                command.ExecuteNonQuery();
+                    """);
             }
 
             await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>

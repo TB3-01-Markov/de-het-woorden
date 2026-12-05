@@ -29,6 +29,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     await DbSeeder.InitializeAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    await AdminSeeder.EnsureAdminAsync(scope.ServiceProvider);
 }
 
 if (app.Environment.IsDevelopment())
