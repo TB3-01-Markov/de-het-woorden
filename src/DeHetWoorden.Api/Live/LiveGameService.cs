@@ -26,12 +26,12 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
 
     public static string RoomGroup(string code) => "live:" + code.ToUpperInvariant();
 
-    public CreateLiveResponse Create(Guid hostPlayerId, IReadOnlyList<Word> words, int secondsPerWord)
+    public CreateLiveResponse Create(IReadOnlyList<Word> words, int secondsPerWord)
     {
         RemoveOldGames();
         var code = RoomCodes.Generate(Random.Shared, c => _games.ContainsKey(c));
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        _games[code] = new LiveGame(code, token, hostPlayerId, words, secondsPerWord) { CreatedAt = Now };
+        _games[code] = new LiveGame(code, token, words, secondsPerWord) { CreatedAt = Now };
         return new CreateLiveResponse(code, token);
     }
 

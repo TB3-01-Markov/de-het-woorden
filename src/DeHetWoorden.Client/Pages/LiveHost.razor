@@ -91,7 +91,7 @@
     protected override async Task OnInitializedAsync()
     {
         Code = Code.ToUpperInvariant();
-        _token = await Api.HostTokenAsync(Code);
+        _token = await Api.LiveHostTokenAsync(Code);
         if (_token is null)
         {
             _error = L["live.hostOnly"];

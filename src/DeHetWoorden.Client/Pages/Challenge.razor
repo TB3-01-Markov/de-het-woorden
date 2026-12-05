@@ -107,7 +107,10 @@ else
     private int _streak;
     private bool _busy;
 
-    private bool IsHost => _info is not null && _info.HostPlayerId == Store.State.PlayerId;
+    private string? _hostToken;
+
+    /// <summary>Only the device that created the challenge has its host token.</summary>
+    private bool IsHost => _hostToken is not null;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -121,6 +124,7 @@ else
         }
 
         _info = info.Value;
+        _hostToken = await Api.ChallengeHostTokenAsync(Code);
         _membership = await Api.MembershipAsync(Code);
         if (_membership is null)
         {
@@ -248,7 +252,7 @@ else
 
     private async Task RemoveAsync(LeaderboardEntry entry)
     {
-        if (await Api.RemoveFromChallengeAsync(Code, entry.PublicId, Store.State.PlayerId))
+        if (_hostToken is not null && await Api.RemoveFromChallengeAsync(Code, entry.PublicId, _hostToken))
         {
             await RefreshAsync();
         }

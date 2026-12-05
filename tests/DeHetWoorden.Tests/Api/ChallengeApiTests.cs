@@ -21,8 +21,7 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task FullChallenge_TwoPlayers_RankedByScore()
     {
-        var host = Guid.NewGuid();
-        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(host, null, 10, 24))).Code;
+        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 24))).Code;
         var words = (await _http.GetFromJsonAsync<List<WordDto>>("/api/words"))!.ToDictionary(w => w.Text, w => w.Article);
 
         var anna = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(Guid.NewGuid(), "Anna", 1));
@@ -43,7 +42,7 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task TakenNickname_Returns409WithSuggestion_AndRejoinKeepsParticipant()
     {
-        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(Guid.NewGuid(), "eten", 10, 1))).Code;
+        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest("eten", 10, 1))).Code;
         var player = Guid.NewGuid();
         var first = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(player, "Kostia", 2));
 
@@ -59,7 +58,7 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task AnswerWithoutAskingForTheWord_IsRejected()
     {
-        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(Guid.NewGuid(), null, 10, 1))).Code;
+        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1))).Code;
         var p = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(Guid.NewGuid(), "Anna", 1));
 
         var response = await _http.PostAsJsonAsync($"/api/challenges/{code}/answer", new ChallengeAnswerRequest(p.ParticipantId, 0, Article.De));
@@ -68,25 +67,47 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task HostCanRemovePlayer_OthersCannot()
+    public async Task OnlyTheHostToken_CanRemovePlayers()
     {
-        var host = Guid.NewGuid();
-        var code = (await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(host, null, 10, 1))).Code;
+        var created = await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1));
+        var code = created.Code;
         var p = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{code}/join", new JoinRequest(Guid.NewGuid(), "Troll", 1));
 
-        var notHost = await _http.DeleteAsync($"/api/challenges/{code}/participants/{p.PublicId}?host={Guid.NewGuid()}");
-        var byHost = await _http.DeleteAsync($"/api/challenges/{code}/participants/{p.PublicId}?host={host}");
+        var noToken = await RemoveAsync(code, p.PublicId, token: null);
+        var wrongToken = await RemoveAsync(code, p.PublicId, token: "00112233445566778899AABBCCDDEEFF");
+        var byHost = await RemoveAsync(code, p.PublicId, created.HostToken);
         var next = await _http.PostAsJsonAsync($"/api/challenges/{code}/next", new NextWordRequest(p.ParticipantId));
 
-        Assert.Equal(HttpStatusCode.Forbidden, notHost.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, noToken.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, wrongToken.StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, byHost.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, next.StatusCode);
     }
 
     [Fact]
+    public async Task PublicResponses_ContainNoPrivateIds()
+    {
+        // Regression test for REVIEW.md item 1: knowing the room code must not reveal anyone's private player id
+        // or secret participant id (with those you could play as someone else or remove players).
+        var created = await PostAsync<CreateChallengeResponse>("/api/challenges", new CreateChallengeRequest(null, 10, 1));
+        var hostPlayer = Guid.NewGuid();
+        var host = await PostAsync<ChallengeJoinResponse>($"/api/challenges/{created.Code}/join", new JoinRequest(hostPlayer, "Teacher", 1));
+
+        var info = await _http.GetStringAsync($"/api/challenges/{created.Code}");
+        var board = await _http.GetStringAsync($"/api/challenges/{created.Code}/leaderboard");
+
+        foreach (var json in new[] { info, board })
+        {
+            Assert.DoesNotContain(hostPlayer.ToString(), json, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(host.ParticipantId.ToString(), json, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(created.HostToken, json, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task InvalidSettings_AreRejected()
     {
-        var response = await _http.PostAsJsonAsync("/api/challenges", new CreateChallengeRequest(Guid.NewGuid(), null, 7, 24));
+        var response = await _http.PostAsJsonAsync("/api/challenges", new CreateChallengeRequest(null, 7, 24));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -104,6 +125,13 @@ public class ChallengeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, otherPath.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, withQuery.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, badScheme.StatusCode);
+    }
+
+    private Task<HttpResponseMessage> RemoveAsync(string code, Guid publicId, string? token)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/challenges/{code}/participants/{publicId}");
+        if (token is not null) request.Headers.Add("X-Host-Token", token);
+        return _http.SendAsync(request);
     }
 
     private async Task PlayAsync(string code, Guid participantId, Func<string, Article> choose)

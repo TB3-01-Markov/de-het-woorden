@@ -26,9 +26,11 @@ public sealed class CompetitionApi(HttpClient http, Browser browser)
         PostAsync<ChallengeAnswerResponse>($"api/challenges/{code}/answer", new ChallengeAnswerRequest(participantId, index, article));
     public Task<ApiResult<List<LeaderboardEntry>>> LeaderboardAsync(string code) => GetAsync<List<LeaderboardEntry>>($"api/challenges/{code}/leaderboard");
 
-    public async Task<bool> RemoveFromChallengeAsync(string code, Guid publicId, Guid hostPlayerId)
+    public async Task<bool> RemoveFromChallengeAsync(string code, Guid publicId, string hostToken)
     {
-        var response = await http.DeleteAsync($"api/challenges/{code}/participants/{publicId}?host={hostPlayerId}");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, $"api/challenges/{code}/participants/{publicId}");
+        request.Headers.Add("X-Host-Token", hostToken);
+        var response = await http.SendAsync(request);
         return response.IsSuccessStatusCode;
     }
 
@@ -59,13 +61,20 @@ public sealed class CompetitionApi(HttpClient http, Browser browser)
         await browser.SetJsonAsync(RoomsKey, all);
     }
 
-    public async Task<string?> HostTokenAsync(string code) =>
-        (await browser.GetJsonAsync<Dictionary<string, string>>(HostsKey))?.GetValueOrDefault(code.ToUpperInvariant());
+    // Host tokens prove "I created this room". Challenges and live games have separate keys,
+    // because the same code can be used by one of each.
+    public Task<string?> ChallengeHostTokenAsync(string code) => HostTokenAsync("c:" + code);
+    public Task SaveChallengeHostTokenAsync(string code, string token) => SaveHostTokenAsync("c:" + code, token);
+    public Task<string?> LiveHostTokenAsync(string code) => HostTokenAsync("l:" + code);
+    public Task SaveLiveHostTokenAsync(string code, string token) => SaveHostTokenAsync("l:" + code, token);
 
-    public async Task SaveHostTokenAsync(string code, string token)
+    private async Task<string?> HostTokenAsync(string key) =>
+        (await browser.GetJsonAsync<Dictionary<string, string>>(HostsKey))?.GetValueOrDefault(key.ToUpperInvariant());
+
+    private async Task SaveHostTokenAsync(string key, string token)
     {
         var all = await browser.GetJsonAsync<Dictionary<string, string>>(HostsKey) ?? [];
-        all[code.ToUpperInvariant()] = token;
+        all[key.ToUpperInvariant()] = token;
         await browser.SetJsonAsync(HostsKey, all);
     }
 

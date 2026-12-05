@@ -36,10 +36,11 @@ public static class ChallengeEndpoints
             // Codes are reused after expiry: free the old row first.
             await db.Challenges.Where(r => r.Code == code).ExecuteDeleteAsync();
 
+            var (hostToken, hostTokenHash) = HostTokens.Create();
             var room = new ChallengeRoom
             {
                 Code = code,
-                HostPlayerId = request.HostPlayerId,
+                HostTokenHash = hostTokenHash,
                 Topic = string.IsNullOrWhiteSpace(request.Topic) ? null : request.Topic,
                 CreatedAt = now,
                 ExpiresAt = now.AddHours(request.DurationHours),
@@ -47,7 +48,7 @@ public static class ChallengeEndpoints
             };
             db.Challenges.Add(room);
             await db.SaveChangesAsync();
-            return Results.Ok(new CreateChallengeResponse(code, room.ExpiresAt));
+            return Results.Ok(new CreateChallengeResponse(code, room.ExpiresAt, hostToken));
         });
 
         group.MapGet("/{code}", async (string code, AppDbContext db, TimeProvider clock) =>
@@ -58,7 +59,7 @@ public static class ChallengeEndpoints
             var now = clock.GetUtcNow().UtcDateTime;
             var count = await db.Participants.CountAsync(p => p.RoomId == room.Id && !p.IsKicked);
             var wordCount = await db.ChallengeWords.CountAsync(w => w.RoomId == room.Id);
-            return Results.Ok(new ChallengeInfo(room.Code, room.Topic, wordCount, room.ExpiresAt, now >= room.ExpiresAt, count, room.HostPlayerId));
+            return Results.Ok(new ChallengeInfo(room.Code, room.Topic, wordCount, room.ExpiresAt, now >= room.ExpiresAt, count));
         });
 
         group.MapPost("/{code}/join", async (string code, JoinRequest request, AppDbContext db, TimeProvider clock) =>
@@ -168,11 +169,12 @@ public static class ChallengeEndpoints
                 (p.PublicId, p.Nickname, p.StatusLevel, p.Score, p.Correct, p.TotalResponseMs, p.FinishedAt is not null))));
         });
 
-        group.MapDelete("/{code}/participants/{publicId:guid}", async (string code, Guid publicId, Guid host, AppDbContext db) =>
+        group.MapDelete("/{code}/participants/{publicId:guid}", async (string code, Guid publicId, HttpRequest request, AppDbContext db) =>
         {
             var room = await FindRoomAsync(db, code);
             if (room is null) return Results.NotFound(new ApiError("Challenge not found."));
-            if (room.HostPlayerId != host) return Results.Json(new ApiError("Only the host can remove players."), statusCode: StatusCodes.Status403Forbidden);
+            if (!HostTokens.Matches(request.Headers[HostTokens.Header], room.HostTokenHash))
+                return Results.Json(new ApiError("Only the host can remove players."), statusCode: StatusCodes.Status403Forbidden);
 
             var participant = await db.Participants.FirstOrDefaultAsync(p => p.RoomId == room.Id && p.PublicId == publicId);
             if (participant is null) return Results.NotFound();

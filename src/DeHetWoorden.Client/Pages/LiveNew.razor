@@ -1,7 +1,6 @@
 @page "/live/new"
 @inject CompetitionApi Api
 @inject WordService Words
-@inject PlayerStore Store
 @inject NavigationManager Nav
 
 <PageTitle>@L["compete.newLive"] — De of Het?</PageTitle>
@@ -51,7 +50,7 @@
     private async Task CreateAsync()
     {
         _busy = true;
-        var result = await Api.CreateLiveAsync(new CreateLiveRequest(Store.State.PlayerId, _topic == "" ? null : _topic, _count, _seconds));
+        var result = await Api.CreateLiveAsync(new CreateLiveRequest(_topic == "" ? null : _topic, _count, _seconds));
         _busy = false;
         if (!result.Ok)
         {
@@ -59,7 +58,7 @@
             return;
         }
 
-        await Api.SaveHostTokenAsync(result.Value!.Code, result.Value.HostToken);
+        await Api.SaveLiveHostTokenAsync(result.Value!.Code, result.Value.HostToken);
         Nav.NavigateTo($"live/host/{result.Value.Code}");
     }
 }

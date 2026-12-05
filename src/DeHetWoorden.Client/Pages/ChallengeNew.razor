@@ -1,7 +1,6 @@
 @page "/challenge/new"
 @inject CompetitionApi Api
 @inject WordService Words
-@inject PlayerStore Store
 @inject NavigationManager Nav
 
 <PageTitle>@L["compete.newChallenge"] — De of Het?</PageTitle>
@@ -51,11 +50,12 @@
     private async Task CreateAsync()
     {
         _busy = true;
-        var result = await Api.CreateChallengeAsync(new CreateChallengeRequest(Store.State.PlayerId, _topic == "" ? null : _topic, _count, _hours));
+        var result = await Api.CreateChallengeAsync(new CreateChallengeRequest(_topic == "" ? null : _topic, _count, _hours));
         _busy = false;
         if (result.Ok)
         {
-            Nav.NavigateTo($"c/{result.Value!.Code}");
+            await Api.SaveChallengeHostTokenAsync(result.Value!.Code, result.Value.HostToken);
+            Nav.NavigateTo($"c/{result.Value.Code}");
         }
         else
         {

@@ -9,7 +9,7 @@ public class LiveGameTests
     private static readonly Guid Anna = Guid.NewGuid();
     private static readonly Guid Bram = Guid.NewGuid();
 
-    private static LiveGame Game() => new("HET-0001", "token", Guid.NewGuid(), [Het("huis"), De("deur")], secondsPerWord: 10);
+    private static LiveGame Game() => new("HET-0001", "token", [Het("huis"), De("deur")], secondsPerWord: 10);
 
     [Fact]
     public void Join_RejectsTakenNickname_WithSuggestion()

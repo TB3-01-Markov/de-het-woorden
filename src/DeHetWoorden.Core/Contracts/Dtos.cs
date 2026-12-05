@@ -24,9 +24,13 @@ public sealed record LeaderboardEntry(
 
 // Challenge: everyone plays the same words whenever they like, until the room expires.
 
-public sealed record CreateChallengeRequest(Guid HostPlayerId, string? Topic, int WordCount, int DurationHours);
-public sealed record CreateChallengeResponse(string Code, DateTime ExpiresAt);
-public sealed record ChallengeInfo(string Code, string? Topic, int WordCount, DateTime ExpiresAt, bool IsExpired, int ParticipantCount, Guid HostPlayerId);
+public sealed record CreateChallengeRequest(string? Topic, int WordCount, int DurationHours);
+
+/// <param name="HostToken">Secret proof of being the organizer (send it in the X-Host-Token header). Keep it on this device.</param>
+public sealed record CreateChallengeResponse(string Code, DateTime ExpiresAt, string HostToken);
+
+/// <summary>Public room information. Contains no private ids: anyone with the code can read it.</summary>
+public sealed record ChallengeInfo(string Code, string? Topic, int WordCount, DateTime ExpiresAt, bool IsExpired, int ParticipantCount);
 /// <param name="ParticipantId">Secret: used to fetch words and answer. Keep it on this device.</param>
 public sealed record ChallengeJoinResponse(Guid ParticipantId, Guid PublicId, string Nickname, int NextIndex, int Score);
 public sealed record NextWordRequest(Guid ParticipantId);
@@ -36,7 +40,7 @@ public sealed record ChallengeAnswerResponse(bool Correct, Article CorrectArticl
 
 // Live: Kahoot-style, everyone answers the same word at the same time (SignalR).
 
-public sealed record CreateLiveRequest(Guid HostPlayerId, string? Topic, int WordCount, int SecondsPerWord);
+public sealed record CreateLiveRequest(string? Topic, int WordCount, int SecondsPerWord);
 public sealed record CreateLiveResponse(string Code, string HostToken);
 
 public sealed record LivePlayer(Guid PublicId, string Nickname, int StatusLevel, int Score, bool Connected);

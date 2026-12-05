@@ -22,7 +22,7 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task LiveGame_JoinStartAnswerReveal()
     {
         var http = factory.CreateClient();
-        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(Guid.NewGuid(), null, 10, 5)))
+        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(null, 10, 5)))
             .Content.ReadFromJsonAsync<CreateLiveResponse>();
         var words = (await http.GetFromJsonAsync<List<WordDto>>("/api/words"))!.ToDictionary(w => w.Text, w => w.Article);
 
@@ -63,7 +63,7 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task HostCanKickPlayer()
     {
         var http = factory.CreateClient();
-        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(Guid.NewGuid(), null, 10, 5)))
+        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(null, 10, 5)))
             .Content.ReadFromJsonAsync<CreateLiveResponse>();
         await using var host = Connect();
         await using var player = Connect();

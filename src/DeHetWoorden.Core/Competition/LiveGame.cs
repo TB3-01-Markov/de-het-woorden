@@ -42,7 +42,7 @@ public sealed class LiveGame
     private readonly HashSet<Guid> _kicked = [];
     private LiveReveal? _lastReveal;
 
-    public LiveGame(string code, string hostToken, Guid hostPlayerId, IReadOnlyList<Word> words, int secondsPerWord)
+    public LiveGame(string code, string hostToken, IReadOnlyList<Word> words, int secondsPerWord)
     {
         if (words.Count == 0)
         {
@@ -51,14 +51,12 @@ public sealed class LiveGame
 
         Code = code;
         HostToken = hostToken;
-        HostPlayerId = hostPlayerId;
         Words = words;
         SecondsPerWord = Math.Clamp(secondsPerWord, 3, 60);
     }
 
     public string Code { get; }
     public string HostToken { get; }
-    public Guid HostPlayerId { get; }
     public IReadOnlyList<Word> Words { get; }
     public int SecondsPerWord { get; }
     public LivePhase Phase { get; private set; } = LivePhase.Lobby;

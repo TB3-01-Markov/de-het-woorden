@@ -22,7 +22,8 @@ public sealed class ChallengeRoom
 {
     public int Id { get; set; }
     public required string Code { get; set; }
-    public Guid HostPlayerId { get; set; }
+    /// <summary>SHA-256 hash of the organizer's secret token (see <see cref="HostTokens"/>).</summary>
+    public required string HostTokenHash { get; set; }
     public string? Topic { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
