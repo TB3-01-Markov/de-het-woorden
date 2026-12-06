@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @implements IDisposable
+@implements ILanguageAware
 @inject PlayerStore Store
 @inject AuthService Auth
 
@@ -43,7 +44,10 @@
         _state = await Store.LoadAsync();
         Store.Changed += Refresh;
         Auth.Changed += Refresh;
+        L.Track(this); // the layout has its own base class, so it registers itself
     }
+
+    void ILanguageAware.LanguageChanged() => InvokeAsync(StateHasChanged);
 
     private void Refresh()
     {

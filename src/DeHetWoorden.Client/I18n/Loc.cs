@@ -13,7 +13,8 @@ public sealed record LanguageOption(string Code, string Label, string Name, stri
 
 /// <summary>
 /// Interface language: texts from <see cref="Texts"/>, plural forms and the .NET culture (dates, numbers).
-/// Changing the language reloads the page, so every component simply renders in the new language.
+/// Changing the language re-renders the tracked components in place (see <see cref="LocalizedComponentBase"/>);
+/// all culture data is loaded (BlazorWebAssemblyLoadAllGlobalizationData), so no page reload is needed.
 /// </summary>
 public sealed class Loc(IJSRuntime js)
 {
@@ -30,6 +31,10 @@ public sealed class Loc(IJSRuntime js)
 
     private int _index;
 
+    // Weak, so a page that was closed is not kept alive by the language service.
+    private readonly List<WeakReference<ILanguageAware>> _listeners = [];
+    private int _pruneAt = 64;
+
     public string Language => Languages[_index].Code;
 
     public LanguageOption Current => Languages[_index];
@@ -40,20 +45,51 @@ public sealed class Loc(IJSRuntime js)
         var saved = await js.InvokeAsync<string?>("dhw.get", Key);
         var browser = await js.InvokeAsync<string>("dhw.browserLanguage");
         var code = Languages.Any(l => l.Code == saved) ? saved! : browser.Split('-')[0].ToLowerInvariant();
-        _index = Math.Max(0, Languages.ToList().FindIndex(l => l.Code == code));
+        _index = Math.Max(0, IndexOf(code));
+        ApplyCulture();
+        await js.InvokeVoidAsync("dhw.setHtmlLang", Language);
+    }
 
+    /// <summary>Switches the language, saves the choice and re-renders every tracked component.</summary>
+    public async Task SetLanguageAsync(string code)
+    {
+        var index = IndexOf(code);
+        if (index < 0 || index == _index) return;
+
+        _index = index;
+        ApplyCulture();
+        await js.InvokeAsync<bool>("dhw.set", Key, code);
+        await js.InvokeVoidAsync("dhw.setHtmlLang", Language);
+
+        foreach (var weak in _listeners.ToList())
+        {
+            if (weak.TryGetTarget(out var listener)) listener.LanguageChanged();
+        }
+    }
+
+    /// <summary>Registers a component to re-render when the language changes.</summary>
+    public void Track(ILanguageAware listener)
+    {
+        if (_listeners.Count >= _pruneAt)
+        {
+            _listeners.RemoveAll(w => !w.TryGetTarget(out _));
+            _pruneAt = Math.Max(64, _listeners.Count * 2);
+        }
+
+        _listeners.Add(new WeakReference<ILanguageAware>(listener));
+    }
+
+    private static int IndexOf(string code) => Languages.ToList().FindIndex(l => l.Code == code);
+
+    /// <summary>Dates and numbers follow the language (e.g. "1,3 s" in Dutch).</summary>
+    private void ApplyCulture()
+    {
         var culture = new CultureInfo(Languages[_index].Culture);
+        // The defaults are what renders see; CurrentCulture only lasts for the current async flow.
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
-        await js.InvokeVoidAsync("dhw.setHtmlLang", Language);
-    }
-
-    public async Task SetLanguageAsync(string code)
-    {
-        await js.InvokeAsync<bool>("dhw.set", Key, code);
-        await js.InvokeVoidAsync("location.reload");
     }
 
     /// <summary>A text, formatted with <paramref name="args"/>. Unknown keys are shown as the key itself.</summary>

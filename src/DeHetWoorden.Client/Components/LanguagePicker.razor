@@ -31,10 +31,7 @@
     private async Task ChooseAsync(string code)
     {
         _open = false;
-        if (code != L.Language)
-        {
-            await L.SetLanguageAsync(code);
-        }
+        await L.SetLanguageAsync(code);
     }
 
     private void OnKey(KeyboardEventArgs e)
