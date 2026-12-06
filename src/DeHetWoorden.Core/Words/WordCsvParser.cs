@@ -2,8 +2,8 @@ namespace DeHetWoorden.Core.Words;
 
 /// <summary>
 /// Parses the word list. Format: one word per line, semicolon-separated:
-/// <c>text;article;translation;example;topic;ruleTag;fr;ru;uk;de</c> (translation = English; the columns after it are optional,
-/// so files without the later-added de column still work).
+/// <c>text;article;translation;example;topic;ruleTag;fr;ru;uk;de;es;ar;zh</c> (translation = English; the columns after it
+/// are optional, so files from before the later-added languages still work).
 /// The first line is a header. Empty lines and lines starting with '#' are skipped.
 /// </summary>
 public static class WordCsvParser
@@ -42,7 +42,10 @@ public static class WordCsvParser
                 TranslationFr: Optional(parts, 6),
                 TranslationRu: Optional(parts, 7),
                 TranslationUk: Optional(parts, 8),
-                TranslationDe: Optional(parts, 9)));
+                TranslationDe: Optional(parts, 9),
+                TranslationEs: Optional(parts, 10),
+                TranslationAr: Optional(parts, 11),
+                TranslationZh: Optional(parts, 12)));
         }
 
         return words;

@@ -21,7 +21,7 @@ else
     <h1>@L["home.challenge"] <span class="code">@_info.Code</span></h1>
     <p class="muted">
         @L.Plural("common.words", _info.WordCount)@(_info.Topic is null ? "" : $" · {_info.Topic}") ·
-        @(_info.IsExpired ? L["challenge.ended"] : L["challenge.openUntil", _info.ExpiresAt.ToLocalTime().ToString("ddd d MMM HH:mm")]) ·
+        @(_info.IsExpired ? L["challenge.ended"] : L["challenge.openUntil", Loc.FormatDateTime(_info.ExpiresAt.ToLocalTime())]) ·
         @L.Plural("common.players", _info.ParticipantCount)
     </p>
 
@@ -51,7 +51,7 @@ else
         case Phase.Playing when _word is not null:
             <div class="trainer @_flash">
                 <div class="trainer-top">
-                    <span class="muted">@(_word.Index + 1) / @_word.Total</span>
+                    <span class="muted ltr">@(_word.Index + 1) / @_word.Total</span>
                     <span>@L.Plural("common.points", _score)</span>
                     <span class="streak">🔥 @_streak</span>
                 </div>

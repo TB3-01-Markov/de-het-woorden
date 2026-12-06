@@ -85,7 +85,8 @@ public static class WordEndpoints
                     Text = word.Text, Article = word.Article, Translation = word.Translation,
                     Example = word.Example, Topic = word.Topic, RuleTag = word.RuleTag,
                     TranslationFr = word.TranslationFr, TranslationRu = word.TranslationRu, TranslationUk = word.TranslationUk,
-                    TranslationDe = word.TranslationDe
+                    TranslationDe = word.TranslationDe, TranslationEs = word.TranslationEs,
+                    TranslationAr = word.TranslationAr, TranslationZh = word.TranslationZh
                 });
                 added++;
             }
@@ -96,12 +97,14 @@ public static class WordEndpoints
     }
 
     private static WordDto ToDto(WordEntity w) =>
-        new(w.Id, w.Text, w.Article, w.Translation, w.Example, w.Topic, w.RuleTag, w.TranslationFr, w.TranslationRu, w.TranslationUk, w.TranslationDe);
+        new(w.Id, w.Text, w.Article, w.Translation, w.Example, w.Topic, w.RuleTag, w.TranslationFr, w.TranslationRu, w.TranslationUk, w.TranslationDe,
+            w.TranslationEs, w.TranslationAr, w.TranslationZh);
 
     private static string? Validate(WordDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Text) || dto.Text.Trim().Length > 60) return "Word is required (max 60 characters).";
-        if (new[] { dto.Text, dto.Translation, dto.Example, dto.Topic, dto.TranslationFr, dto.TranslationRu, dto.TranslationUk, dto.TranslationDe }
+        if (new[] { dto.Text, dto.Translation, dto.Example, dto.Topic, dto.TranslationFr, dto.TranslationRu, dto.TranslationUk, dto.TranslationDe,
+                dto.TranslationEs, dto.TranslationAr, dto.TranslationZh }
             .Any(v => v?.Contains(';') == true)) return "Fields cannot contain ';'.";
         if (string.IsNullOrWhiteSpace(dto.Translation)) return "Translation is required.";
         if (!Enum.IsDefined(dto.Article)) return "Article must be de or het.";
@@ -120,6 +123,9 @@ public static class WordEndpoints
         e.TranslationRu = Blank(dto.TranslationRu);
         e.TranslationUk = Blank(dto.TranslationUk);
         e.TranslationDe = Blank(dto.TranslationDe);
+        e.TranslationEs = Blank(dto.TranslationEs);
+        e.TranslationAr = Blank(dto.TranslationAr);
+        e.TranslationZh = Blank(dto.TranslationZh);
     }
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

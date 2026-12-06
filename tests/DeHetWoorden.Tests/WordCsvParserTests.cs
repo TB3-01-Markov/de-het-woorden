@@ -31,11 +31,12 @@ public class WordCsvParserTests
     }
 
     [Fact]
-    public void Parse_ReadsTheTranslationColumns_IncludingGerman()
+    public void Parse_ReadsAllTranslationColumns()
     {
-        var word = Assert.Single(WordCsvParser.Parse(Header + "huis;het;house;;huis;;maison;дом;дім;Haus"));
+        var word = Assert.Single(WordCsvParser.Parse(Header + "huis;het;house;;huis;;maison;дом;дім;Haus;casa;منزل;房子"));
 
         Assert.Equal(("maison", "дом", "дім", "Haus"), (word.TranslationFr, word.TranslationRu, word.TranslationUk, word.TranslationDe));
+        Assert.Equal(("casa", "منزل", "房子"), (word.TranslationEs, word.TranslationAr, word.TranslationZh));
     }
 
     [Fact]

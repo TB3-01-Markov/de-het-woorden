@@ -8,12 +8,12 @@
 <StatusCard Score="_state.TotalScore" />
 
 <div class="stat-grid">
-    <div><strong>@_state.LearnedCount() / @_wordCount</strong><span>@L["stats.learned"]</span></div>
+    <div><strong class="ltr">@_state.LearnedCount() / @_wordCount</strong><span>@L["stats.learned"]</span></div>
     <div><strong>@(_accuracy is null ? "–" : _accuracy.Value.ToString("P0"))</strong><span>@L["stats.accuracy7"]</span></div>
     <div><strong>@_state.Stats.CurrentDayStreak</strong><span>@L["stats.dayStreak", _state.Stats.BestDayStreak]</span></div>
     <div><strong>@_state.Stats.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
     <div><strong>@_state.Stats.BestBlitz</strong><span>@L["stats.bestBlitz"]</span></div>
-    <div><strong>@_state.Medals.Count / @Medals.All.Count</strong><span>@L["stats.medals"]</span></div>
+    <div><strong class="ltr">@_state.Medals.Count / @Medals.All.Count</strong><span>@L["stats.medals"]</span></div>
 </div>
 
 <h2>@L["stats.week"]</h2>

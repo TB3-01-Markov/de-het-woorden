@@ -1,44 +1,44 @@
-text;article;translation;example;topic;rule;fr;ru;uk;de
-huis;het;house;Het huis is groot.;huis;;maison;дом;дім;Haus
-deur;de;door;De deur is open.;huis;;porte;дверь;двері;Tür
-raam;het;window;Het raam is vuil.;huis;;fenêtre;окно;вікно;Fenster
-tafel;de;table;De tafel staat in de keuken.;huis;;table;стол;стіл;Tisch
-stoel;de;chair;;huis;;chaise;стул;стілець;Stuhl
-keuken;de;kitchen;;huis;;cuisine;кухня;кухня;Küche
-bed;het;bed;;huis;;lit;кровать;ліжко;Bett
-boek;het;book;Ik lees het boek.;school;;livre;книга;книга;Buch
-school;de;school;;school;;école;школа;школа;Schule
-les;de;lesson;;school;;leçon;урок;урок;Unterrichtsstunde
-universiteit;de;university;;school;-teit;université;университет;університет;Universität
-leraar;de;teacher;De leraar legt het uit.;werk;persoon;enseignant;учитель;учитель;Lehrer
-werk;het;work;;werk;;travail;работа;робота;Arbeit
-kantoor;het;office;;werk;;bureau;офис;офіс;Büro
-vergadering;de;meeting;De vergadering begint om negen uur.;werk;-ing;réunion;совещание;нарада;Besprechung
-gesprek;het;conversation;Het gesprek duurt lang.;werk;ge-;conversation;разговор;розмова;Gespräch
-man;de;man;;familie;persoon;homme;мужчина;чоловік;Mann
-vrouw;de;woman;;familie;persoon;femme;женщина;жінка;Frau
-kind;het;child;Het kind speelt buiten.;familie;;enfant;ребёнок;дитина;Kind
-meisje;het;girl;Het meisje lacht.;familie;-je;fille;девочка;дівчинка;Mädchen
-broodje;het;bread roll;Ik eet een broodje kaas.;eten;-je;petit pain;булочка;булочка;Brötchen
-brood;het;bread;;eten;;pain;хлеб;хліб;Brot
-kaas;de;cheese;;eten;;fromage;сыр;сир;Käse
-appel;de;apple;;eten;;pomme;яблоко;яблуко;Apfel
-melk;de;milk;;eten;;lait;молоко;молоко;Milch
-water;het;water;;eten;;eau;вода;вода;Wasser
-eten;het;food;Het eten is klaar.;eten;infinitief;nourriture;еда;їжа;Essen
-stad;de;city;;stad;;ville;город;місто;Stadt
-gebouw;het;building;;stad;ge-;bâtiment;здание;будівля;Gebäude
-museum;het;museum;;stad;-um;musée;музей;музей;Museum
-station;het;station;;vervoer;;gare;вокзал;вокзал;Bahnhof
-trein;de;train;De trein is te laat.;vervoer;;train;поезд;потяг;Zug
-fiets;de;bicycle;;vervoer;;vélo;велосипед;велосипед;Fahrrad
-auto;de;car;;vervoer;;voiture;машина;автомобіль;Auto
-jaar;het;year;;tijd;;année;год;рік;Jahr
-week;de;week;;tijd;;semaine;неделя;тиждень;Woche
-dag;de;day;;tijd;;jour;день;день;Tag
-boom;de;tree;;natuur;;arbre;дерево;дерево;Baum
-weer;het;weather;Het weer is mooi vandaag.;natuur;;temps (météo);погода;погода;Wetter
-land;het;country;;algemeen;;pays;страна;країна;Land
-vrijheid;de;freedom;;algemeen;-heid;liberté;свобода;свобода;Freiheit
-informatie;de;information;;algemeen;-tie;information;информация;інформація;Information
-toerisme;het;tourism;;algemeen;-isme;tourisme;туризм;туризм;Tourismus
+text;article;translation;example;topic;rule;fr;ru;uk;de;es;ar;zh
+huis;het;house;Het huis is groot.;huis;;maison;дом;дім;Haus;casa;منزل;房子
+deur;de;door;De deur is open.;huis;;porte;дверь;двері;Tür;puerta;باب;门
+raam;het;window;Het raam is vuil.;huis;;fenêtre;окно;вікно;Fenster;ventana;نافذة;窗户
+tafel;de;table;De tafel staat in de keuken.;huis;;table;стол;стіл;Tisch;mesa;طاولة;桌子
+stoel;de;chair;;huis;;chaise;стул;стілець;Stuhl;silla;كرسي;椅子
+keuken;de;kitchen;;huis;;cuisine;кухня;кухня;Küche;cocina;مطبخ;厨房
+bed;het;bed;;huis;;lit;кровать;ліжко;Bett;cama;سرير;床
+boek;het;book;Ik lees het boek.;school;;livre;книга;книга;Buch;libro;كتاب;书
+school;de;school;;school;;école;школа;школа;Schule;escuela;مدرسة;学校
+les;de;lesson;;school;;leçon;урок;урок;Unterrichtsstunde;clase;درس;课
+universiteit;de;university;;school;-teit;université;университет;університет;Universität;universidad;جامعة;大学
+leraar;de;teacher;De leraar legt het uit.;werk;persoon;enseignant;учитель;учитель;Lehrer;profesor;معلّم;老师
+werk;het;work;;werk;;travail;работа;робота;Arbeit;trabajo;عمل;工作
+kantoor;het;office;;werk;;bureau;офис;офіс;Büro;oficina;مكتب;办公室
+vergadering;de;meeting;De vergadering begint om negen uur.;werk;-ing;réunion;совещание;нарада;Besprechung;reunión;اجتماع;会议
+gesprek;het;conversation;Het gesprek duurt lang.;werk;ge-;conversation;разговор;розмова;Gespräch;conversación;محادثة;谈话
+man;de;man;;familie;persoon;homme;мужчина;чоловік;Mann;hombre;رجل;男人
+vrouw;de;woman;;familie;persoon;femme;женщина;жінка;Frau;mujer;امرأة;女人
+kind;het;child;Het kind speelt buiten.;familie;;enfant;ребёнок;дитина;Kind;niño;طفل;孩子
+meisje;het;girl;Het meisje lacht.;familie;-je;fille;девочка;дівчинка;Mädchen;niña;فتاة;女孩
+broodje;het;bread roll;Ik eet een broodje kaas.;eten;-je;petit pain;булочка;булочка;Brötchen;panecillo;رغيف صغير;小面包
+brood;het;bread;;eten;;pain;хлеб;хліб;Brot;pan;خبز;面包
+kaas;de;cheese;;eten;;fromage;сыр;сир;Käse;queso;جبن;奶酪
+appel;de;apple;;eten;;pomme;яблоко;яблуко;Apfel;manzana;تفاحة;苹果
+melk;de;milk;;eten;;lait;молоко;молоко;Milch;leche;حليب;牛奶
+water;het;water;;eten;;eau;вода;вода;Wasser;agua;ماء;水
+eten;het;food;Het eten is klaar.;eten;infinitief;nourriture;еда;їжа;Essen;comida;طعام;食物
+stad;de;city;;stad;;ville;город;місто;Stadt;ciudad;مدينة;城市
+gebouw;het;building;;stad;ge-;bâtiment;здание;будівля;Gebäude;edificio;مبنى;建筑
+museum;het;museum;;stad;-um;musée;музей;музей;Museum;museo;متحف;博物馆
+station;het;station;;vervoer;;gare;вокзал;вокзал;Bahnhof;estación;محطة;车站
+trein;de;train;De trein is te laat.;vervoer;;train;поезд;потяг;Zug;tren;قطار;火车
+fiets;de;bicycle;;vervoer;;vélo;велосипед;велосипед;Fahrrad;bicicleta;دراجة;自行车
+auto;de;car;;vervoer;;voiture;машина;автомобіль;Auto;coche;سيارة;汽车
+jaar;het;year;;tijd;;année;год;рік;Jahr;año;سنة;年
+week;de;week;;tijd;;semaine;неделя;тиждень;Woche;semana;أسبوع;星期
+dag;de;day;;tijd;;jour;день;день;Tag;día;يوم;天
+boom;de;tree;;natuur;;arbre;дерево;дерево;Baum;árbol;شجرة;树
+weer;het;weather;Het weer is mooi vandaag.;natuur;;temps (météo);погода;погода;Wetter;tiempo;طقس;天气
+land;het;country;;algemeen;;pays;страна;країна;Land;país;بلد;国家
+vrijheid;de;freedom;;algemeen;-heid;liberté;свобода;свобода;Freiheit;libertad;حرية;自由
+informatie;de;information;;algemeen;-tie;information;информация;інформація;Information;información;معلومات;信息
+toerisme;het;tourism;;algemeen;-isme;tourisme;туризм;туризм;Tourismus;turismo;سياحة;旅游业

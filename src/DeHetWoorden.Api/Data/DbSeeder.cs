@@ -27,7 +27,10 @@ public static class DbSeeder
             TranslationFr = w.TranslationFr,
             TranslationRu = w.TranslationRu,
             TranslationUk = w.TranslationUk,
-            TranslationDe = w.TranslationDe
+            TranslationDe = w.TranslationDe,
+            TranslationEs = w.TranslationEs,
+            TranslationAr = w.TranslationAr,
+            TranslationZh = w.TranslationZh
         }));
         await db.SaveChangesAsync();
     }

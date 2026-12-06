@@ -224,7 +224,13 @@ namespace DeHetWoorden.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("TranslationAr")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TranslationDe")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranslationEs")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TranslationFr")
@@ -234,6 +240,9 @@ namespace DeHetWoorden.Api.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TranslationUk")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TranslationZh")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

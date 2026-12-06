@@ -39,7 +39,7 @@ window.dhw = {
     },
     origin: () => location.origin,
     browserLanguage: () => navigator.language || 'en',
-    setHtmlLang: (lang) => { document.documentElement.lang = lang; },
+    setHtmlLang: (lang, dir) => { document.documentElement.lang = lang; document.documentElement.dir = dir || 'ltr'; },
     focus: (element) => { if (element) element.focus({ preventScroll: true }); },
     vibrate: (ms) => { if (navigator.vibrate) navigator.vibrate(ms); }
 };

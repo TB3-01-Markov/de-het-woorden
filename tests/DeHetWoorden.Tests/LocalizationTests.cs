@@ -8,7 +8,7 @@ namespace DeHetWoorden.Tests;
 
 public partial class LocalizationTests
 {
-    private static readonly string[] Languages = ["en", "nl", "fr", "de", "ru", "uk"];
+    private static readonly string[] Languages = ["en", "nl", "fr", "de", "es", "ru", "uk", "ar", "zh"];
 
     public static TheoryData<string> Keys()
     {
@@ -42,7 +42,7 @@ public partial class LocalizationTests
 
         for (var i = 0; i < values.Length; i++)
         {
-            var expected = Languages[i] is "ru" or "uk" ? 3 : 2;
+            var expected = Languages[i] switch { "ru" or "uk" => 3, "ar" => 6, "zh" => 1, _ => 2 };
             Assert.True(values[i].Split('|').Length == expected, $"{key} ({Languages[i]}) needs {expected} plural forms");
         }
     }
@@ -84,16 +84,31 @@ public partial class LocalizationTests
     [InlineData("en", 0, 1)]
     [InlineData("fr", 0, 0)]
     [InlineData("fr", 2, 1)]
+    [InlineData("es", 1, 0)]
+    [InlineData("es", 2, 1)]
+    [InlineData("ar", 0, 0)]
+    [InlineData("ar", 1, 1)]
+    [InlineData("ar", 2, 2)]
+    [InlineData("ar", 3, 3)]
+    [InlineData("ar", 10, 3)]
+    [InlineData("ar", 11, 4)]
+    [InlineData("ar", 99, 4)]
+    [InlineData("ar", 100, 5)]
+    [InlineData("ar", 103, 3)]
+    [InlineData("zh", 1, 0)]
+    [InlineData("zh", 25, 0)]
     public void PluralIndex_FollowsLanguageRules(string language, int n, int expected) =>
         Assert.Equal(expected, Loc.PluralIndex(language, n));
 
     [Fact]
     public void Word_TranslationFor_FallsBackToEnglish_AndDutchHasNone()
     {
-        var word = new Word("huis", Article.Het, "house", TranslationRu: "дом", TranslationDe: "Haus");
+        var word = new Word("huis", Article.Het, "house", TranslationRu: "дом", TranslationDe: "Haus", TranslationZh: "房子");
 
         Assert.Equal("дом", word.TranslationFor("ru"));
         Assert.Equal("Haus", word.TranslationFor("de"));
+        Assert.Equal("房子", word.TranslationFor("zh"));
+        Assert.Equal("house", word.TranslationFor("es"));
         Assert.Equal("house", word.TranslationFor("fr"));
         Assert.Equal("house", word.TranslationFor("en"));
         Assert.Null(word.TranslationFor("nl"));
@@ -107,6 +122,9 @@ public partial class LocalizationTests
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationRu), w.Text);
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationUk), w.Text);
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationDe), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationEs), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationAr), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationZh), w.Text);
         });
 
     private static HashSet<string> Placeholders(string text) =>

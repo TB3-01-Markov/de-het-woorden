@@ -6,9 +6,11 @@ namespace DeHetWoorden.Core.Contracts;
 
 public sealed record WordDto(
     int Id, string Text, Article Article, string Translation, string? Example, string? Topic, string? RuleTag,
-    string? TranslationFr = null, string? TranslationRu = null, string? TranslationUk = null, string? TranslationDe = null)
+    string? TranslationFr = null, string? TranslationRu = null, string? TranslationUk = null, string? TranslationDe = null,
+    string? TranslationEs = null, string? TranslationAr = null, string? TranslationZh = null)
 {
-    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag, TranslationFr, TranslationRu, TranslationUk, TranslationDe);
+    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag, TranslationFr, TranslationRu, TranslationUk, TranslationDe,
+        TranslationEs, TranslationAr, TranslationZh);
 }
 
 public sealed record ImportWordsRequest(string Csv);

@@ -29,9 +29,21 @@ public sealed class LanguageSwitchTests : IDisposable
         Assert.Equal("nl", loc.Language);
         Assert.Equal("Oefenen", loc["nav.train"]);
         Assert.Equal("nl-BE", CultureInfo.DefaultThreadCurrentCulture?.Name);
-        Assert.Contains(("dhw.set", "nl"), _js.Calls);
-        Assert.Contains(("dhw.setHtmlLang", "nl"), _js.Calls);
+        Assert.Contains(("dhw.set", "dhw.lang,nl"), _js.Calls);
+        Assert.Contains(("dhw.setHtmlLang", "nl,ltr"), _js.Calls);
         Assert.DoesNotContain(_js.Calls, c => c.Identifier.Contains("reload"));
+    }
+
+    [Fact]
+    public async Task Arabic_TurnsThePageRightToLeft_AndBack()
+    {
+        var loc = await CreateAsync("en");
+
+        await loc.SetLanguageAsync("ar");
+        await loc.SetLanguageAsync("zh");
+
+        Assert.Equal(["ar,rtl", "zh,ltr"], _js.Calls.Where(c => c.Identifier == "dhw.setHtmlLang").Select(c => c.Argument).Skip(1));
+        Assert.Equal("练习", loc["nav.train"]);
     }
 
     [Fact]
@@ -98,7 +110,7 @@ public sealed class LanguageSwitchTests : IDisposable
 
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
         {
-            var argument = args is { Length: > 0 } ? args[^1]?.ToString() : null;
+            var argument = args is { Length: > 0 } ? string.Join(",", args) : null;
             object? result = identifier switch
             {
                 "dhw.get" => Saved,

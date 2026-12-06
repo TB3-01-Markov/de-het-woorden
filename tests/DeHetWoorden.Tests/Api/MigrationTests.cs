@@ -23,7 +23,7 @@ public class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task ExistingStarterWords_GetTheirGermanTranslation()
+    public async Task ExistingStarterWords_GetTheTranslationsOfLaterAddedLanguages()
     {
         var path = Path.Combine(Path.GetTempPath(), $"dhw-de-{Guid.NewGuid():N}.db");
         try
@@ -31,7 +31,7 @@ public class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path}").Options);
             var migrator = db.GetService<IMigrator>();
 
-            // A database from before German: starter words, one of them with the admin's own word added later.
+            // A database from before German, Spanish, Arabic and Chinese: two starter words and the admin's own word.
             await migrator.MigrateAsync("UniqueNicknamePerRoom");
             await db.Database.ExecuteSqlRawAsync(
                 """
@@ -40,10 +40,12 @@ public class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
             await migrator.MigrateAsync();
 
-            var german = await db.Words.ToDictionaryAsync(w => w.Text, w => w.TranslationDe);
-            Assert.Equal("Haus", german["huis"]);
-            Assert.Equal("Fahrrad", german["Fiets"]); // the text column ignores case
-            Assert.Null(german["kast"]);              // not a starter word: left for the admin
+            var words = await db.Words.ToDictionaryAsync(w => w.Text);
+            Assert.Equal(("Haus", "casa", "منزل", "房子"),
+                (words["huis"].TranslationDe, words["huis"].TranslationEs, words["huis"].TranslationAr, words["huis"].TranslationZh));
+            Assert.Equal("Fahrrad", words["Fiets"].TranslationDe); // the text column ignores case
+            Assert.Null(words["kast"].TranslationDe);                // not a starter word: left for the admin
+            Assert.Null(words["kast"].TranslationZh);
         }
         finally
         {

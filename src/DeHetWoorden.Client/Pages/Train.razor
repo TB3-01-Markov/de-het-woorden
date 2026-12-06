@@ -25,7 +25,7 @@ else if (_summary is not null)
     <div class="summary">
         <h1>@(_summary.Perfect ? "Foutloos!" : L["train.done"])</h1>
         <div class="summary-stats">
-            <div><strong>@_summary.Correct / @_summary.Answered</strong><span>@L["train.correct"]</span></div>
+            <div><strong class="ltr">@_summary.Correct / @_summary.Answered</strong><span>@L["train.correct"]</span></div>
             <div><strong>@_summary.Accuracy.ToString("P0")</strong><span>@L["train.accuracy"]</span></div>
             <div><strong>@_summary.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
             <div><strong>+@_summary.Points</strong><span>@L["train.points"]</span></div>
@@ -71,7 +71,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
             }
             else
             {
-                <span class="muted">@(_feedback is null ? _session.Index + 1 : _session.Index) / @_session.Items.Count</span>
+                <span class="muted ltr">@(_feedback is null ? _session.Index + 1 : _session.Index) / @_session.Items.Count</span>
             }
             <span class="streak" title="@L["train.streak"]">🔥 @_session.Streak @(ScoreCalculator.StreakMultiplier(_session.Streak) > 1 ? $"×{ScoreCalculator.StreakMultiplier(_session.Streak)}" : "")</span>
         </div>
@@ -98,10 +98,10 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
         @if (_feedback is { Correct: false } fb && _parsedMode != TrainingMode.Blitz)
         {
             <div class="feedback">
-                <p class="big"><strong>@fb.Item.Word.WithArticle</strong>@if (L.Translation(fb.Item.Word) is { } translation) {<text> — @translation</text>}</p>
+                <p class="big"><strong class="dutch">@fb.Item.Word.WithArticle</strong>@if (L.Translation(fb.Item.Word) is { } translation) {<text> — @translation</text>}</p>
                 @if (fb.Item.Word.Example is not null)
                 {
-                    <p class="muted"><em>@fb.Item.Word.Example</em></p>
+                    <p class="muted"><em class="dutch">@fb.Item.Word.Example</em></p>
                 }
                 @if (fb.Rule is not null)
                 {

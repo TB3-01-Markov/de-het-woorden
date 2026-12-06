@@ -24,7 +24,7 @@
                 @if (tier < 3)
                 {
                     <div class="progress small-bar"><div class="progress-fill" style="width:@Math.Min(100, value * 100 / a.Thresholds[tier])%"></div></div>
-                    <span class="small muted">@value / @a.Thresholds[tier]</span>
+                    <span class="small muted ltr">@value / @a.Thresholds[tier]</span>
                 }
             }
         </div>

@@ -57,7 +57,7 @@ code { background: #eef0f5; padding: 0 0.3em; border-radius: 4px; }
 .nav { display: flex; gap: 0.2rem; order: 3; width: 100%; overflow-x: auto; }
 .nav a { padding: 0.35rem 0.7rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .nav a.active { background: var(--de-soft); color: var(--de); }
-.mini-status { margin-left: auto; display: flex; align-items: center; gap: 0.3rem; text-decoration: none; color: var(--ink); font-weight: 700; }
+.mini-status { margin-inline-start: auto; display: flex; align-items: center; gap: 0.3rem; text-decoration: none; color: var(--ink); font-weight: 700; }
 .page { max-width: 760px; margin: 0 auto; padding: 1rem 1rem 4rem; }
 
 @media (min-width: 700px) {
@@ -129,7 +129,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .word { font-size: clamp(2.2rem, 10vw, 3.6rem); font-weight: 800; letter-spacing: -0.01em; word-break: break-word; }
 .prompt { font-size: clamp(1.4rem, 6vw, 2rem); font-weight: 700; line-height: 1.4; }
 .gap { display: inline-block; min-width: 3ch; border-bottom: 3px solid var(--de); color: transparent; }
-.speak { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 1.2rem; }
+.speak { position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; font-size: 1.2rem; }
 .flash-ok .word-card { background: #e5f6ec; }
 .flash-bad .word-card { background: #fbe9e9; animation: shake 0.3s; }
 .points-pop { position: absolute; top: 0.8rem; left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--ok); font-size: 1.4rem; animation: pop 0.8s ease-out forwards; }
@@ -162,8 +162,8 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .summary-stats strong, .stat-grid strong { font-size: 1.5rem; }
 .summary-stats span, .stat-grid span { color: var(--muted); font-size: 0.85rem; }
 .summary .row { justify-content: center; }
-.mistakes, .hardest { text-align: left; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.8rem 0.8rem 0.8rem 2.2rem; }
-.mistakes { list-style: none; padding-left: 1rem; }
+.mistakes, .hardest { text-align: start; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding-block: 0.8rem; padding-inline: 2.2rem 0.8rem; }
+.mistakes { list-style: none; padding-inline-start: 1rem; }
 .mistakes li, .hardest li { padding: 0.25rem 0; }
 
 /* Rules */
@@ -177,7 +177,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .week-chart .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 0.2rem; }
 .week-chart .bar { width: 70%; min-height: 2px; background: #f3c3c3; border-radius: 6px 6px 0 0; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
 .week-chart .bar-correct { background: var(--ok); width: 100%; }
-.legend { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 3px; vertical-align: middle; margin-left: 0.6rem; }
+.legend { display: inline-block; width: 0.8em; height: 0.8em; border-radius: 3px; vertical-align: middle; margin-inline-start: 0.6rem; }
 .legend.correct { background: var(--ok); }
 .legend.wrong { background: #f3c3c3; }
 
@@ -199,9 +199,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .qr { background: #fff; border-radius: 10px; padding: 6px; width: 180px; height: 180px; }
 .share-url { font-size: 0.85rem; color: var(--muted); word-break: break-all; }
 .leaderboard { width: 100%; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-.leaderboard th, .leaderboard td { padding: 0.55rem 0.6rem; text-align: left; border-bottom: 1px solid var(--line); }
+.leaderboard th, .leaderboard td { padding: 0.55rem 0.6rem; text-align: start; border-bottom: 1px solid var(--line); }
 .leaderboard th { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-.leaderboard .num { text-align: right; font-variant-numeric: tabular-nums; }
+.leaderboard .num { text-align: end; font-variant-numeric: tabular-nums; }
 .leaderboard .player { display: flex; align-items: center; gap: 0.4rem; }
 .leaderboard tr.own td { background: #fff8e1; font-weight: 700; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0; }
@@ -229,7 +229,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 /* Admin */
 .table-wrap { overflow-x: auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
 .words-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.words-table th, .words-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.words-table th, .words-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; }
 .words-table tr.editing td { background: #f7f9fe; }
 .words-table .input { min-height: 36px; padding: 0.3rem 0.5rem; min-width: 90px; }
 
@@ -256,11 +256,16 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .lang-button .caret { color: var(--muted); font-size: 0.75rem; }
 .flag { display: block; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12); flex: none; }
 .lang-backdrop { position: fixed; inset: 0; z-index: 20; }
-.lang-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 21; list-style: none; margin: 0; padding: 0.3rem; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(29, 36, 51, 0.15); }
-.lang-list button { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 42px; padding: 0.4rem 0.6rem; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lang-list { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 21; list-style: none; margin: 0; padding: 0.3rem; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(29, 36, 51, 0.15); }
+.lang-list button { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 42px; padding: 0.4rem 0.6rem; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .lang-list button:hover, .lang-list button:focus-visible { background: var(--bg); }
 .lang-list button.selected { background: var(--de-soft); }
 .lang-list button strong { width: 2.2em; }
-@media (max-width: 699px) { .lang-picker { margin-left: auto; } .mini-status { margin-left: 0.4rem; } }
+@media (max-width: 699px) { .lang-picker { margin-inline-start: auto; } .mini-status { margin-inline-start: 0.4rem; } }
 /* Longer menu labels (fr, nl, uk): wrap instead of cutting off on phones */
 @media (max-width: 699px) { .nav { flex-wrap: wrap; overflow-x: visible; } .nav a { padding: 0.3rem 0.6rem; } }
+
+/* Dutch content stays left to right inside a right-to-left (Arabic) page: the word, sentences,
+   and the de/het buttons, so ← is still "de" and a sentence's full stop stays at its end.
+   .ltr keeps counters like "3 / 10" in reading order. */
+.word, .prompt, .big-word, .answer-buttons, .dutch, .ltr { direction: ltr; unicode-bidi: isolate; }

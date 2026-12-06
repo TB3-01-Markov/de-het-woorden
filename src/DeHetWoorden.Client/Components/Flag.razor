@@ -1,4 +1,5 @@
-@* Small drawn flags (emoji flags are not shown on Windows). *@
+@* Small drawn flags (emoji flags are not shown on Windows). Arabic is official in more than 20 countries,
+   so it gets a letter instead of one country's flag. *@
 <svg class="flag" viewBox="0 0 60 40" width="@Width" height="@(Width * 2 / 3)" aria-hidden="true" preserveAspectRatio="none">
     @switch (Code)
     {
@@ -25,6 +26,23 @@
             <rect y="13.3" width="60" height="13.4" fill="#DD0000" />
             <rect y="26.6" width="60" height="13.4" fill="#FFCE00" />
             break;
+        case "es":
+            <rect width="60" height="10.1" fill="#AA151B" />
+            <rect y="10" width="60" height="20.1" fill="#F1BF00" />
+            <rect y="30" width="60" height="10" fill="#AA151B" />
+            break;
+        case "cn":
+            <rect width="60" height="40" fill="#EE1C25" />
+            <polygon points="10.00,4.00 11.35,8.15 15.71,8.15 12.18,10.71 13.53,14.85 10.00,12.29 6.47,14.85 7.82,10.71 4.29,8.15 8.65,8.15" fill="#FFDE00" />
+            <polygon points="18.29,5.03 19.24,3.93 18.49,2.69 19.83,3.26 20.78,2.16 20.66,3.61 21.99,4.18 20.58,4.50 20.45,5.95 19.70,4.70" fill="#FFDE00" />
+            <polygon points="22.02,8.28 23.32,7.64 23.12,6.20 24.13,7.25 25.44,6.61 24.76,7.89 25.77,8.93 24.34,8.69 23.66,9.97 23.45,8.53" fill="#FFDE00" />
+            <polygon points="22.08,13.45 23.53,13.40 23.93,12.00 24.43,13.37 25.88,13.31 24.73,14.21 25.23,15.57 24.03,14.76 22.88,15.66 23.28,14.26" fill="#FFDE00" />
+            <polygon points="18.44,16.75 19.80,17.26 20.71,16.13 20.64,17.58 22.00,18.09 20.60,18.48 20.53,19.93 19.73,18.71 18.33,19.10 19.24,17.96" fill="#FFDE00" />
+            break;
+        case "ar":
+            <rect width="60" height="40" rx="6" fill="#2F4858" />
+            @ArabicLetter
+            break;
         case "ru":
             <rect width="60" height="13.4" fill="#fff" />
             <rect y="13.3" width="60" height="13.4" fill="#0039A6" />
@@ -42,4 +60,8 @@
     [Parameter] public int Width { get; set; } = 24;
 
     private readonly string _id = Guid.NewGuid().ToString("N")[..8];
+
+    // Razor treats <text> as its own tag, so the SVG text element is written as markup.
+    private static readonly MarkupString ArabicLetter =
+        new("""<text x="30" y="29" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">ع</text>""");
 }

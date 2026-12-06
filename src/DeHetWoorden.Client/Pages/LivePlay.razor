@@ -45,7 +45,7 @@
     else if (_question is not null && _reveal is null)
     {
         <div class="trainer-top">
-            <span class="muted">@(_question.Index + 1) / @_question.Total</span>
+            <span class="muted ltr">@(_question.Index + 1) / @_question.Total</span>
             <span class="big">@L["common.seconds", _clock.Whole]</span>
             <span class="muted">@L.Plural("common.points", _score)</span>
         </div>
