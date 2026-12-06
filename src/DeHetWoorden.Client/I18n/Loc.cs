@@ -25,6 +25,7 @@ public sealed class Loc(IJSRuntime js)
         new("en", "EN", "English", "en-GB", "gb"),
         new("nl", "NL", "Nederlands", "nl-BE", "nl"),
         new("fr", "FR", "Français", "fr-BE", "fr"),
+        new("de", "DE", "Deutsch", "de-BE", "de"),
         new("ru", "RU", "Русский", "ru-RU", "ru"),
         new("uk", "UA", "Українська", "uk-UA", "ua"),
     ];

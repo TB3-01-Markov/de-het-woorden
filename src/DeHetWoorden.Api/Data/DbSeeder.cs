@@ -26,7 +26,8 @@ public static class DbSeeder
             RuleTag = w.RuleTag,
             TranslationFr = w.TranslationFr,
             TranslationRu = w.TranslationRu,
-            TranslationUk = w.TranslationUk
+            TranslationUk = w.TranslationUk,
+            TranslationDe = w.TranslationDe
         }));
         await db.SaveChangesAsync();
     }

@@ -10,6 +10,7 @@ namespace DeHetWoorden.Core.Words;
 /// <param name="TranslationFr">Optional French translation.</param>
 /// <param name="TranslationRu">Optional Russian translation.</param>
 /// <param name="TranslationUk">Optional Ukrainian translation.</param>
+/// <param name="TranslationDe">Optional German translation.</param>
 public sealed record Word(
     string Text,
     Article Article,
@@ -19,7 +20,8 @@ public sealed record Word(
     string? RuleTag = null,
     string? TranslationFr = null,
     string? TranslationRu = null,
-    string? TranslationUk = null)
+    string? TranslationUk = null,
+    string? TranslationDe = null)
 {
     /// <summary>The noun with its article, e.g. "het huis".</summary>
     public string WithArticle => Format(Article, Text);
@@ -28,13 +30,14 @@ public sealed record Word(
     public static string Format(Article article, string text) => $"{article.ToString().ToLowerInvariant()} {text}";
 
     /// <summary>
-    /// The translation for a language code (en, nl, fr, ru, uk). Dutch gets none (full immersion);
+    /// The translation for a language code (en, nl, fr, de, ru, uk). Dutch gets none (full immersion);
     /// a missing translation falls back to English.
     /// </summary>
     public string? TranslationFor(string language) => language switch
     {
         "nl" => null,
         "fr" => TranslationFr ?? Translation,
+        "de" => TranslationDe ?? Translation,
         "ru" => TranslationRu ?? Translation,
         "uk" => TranslationUk ?? Translation,
         _ => Translation

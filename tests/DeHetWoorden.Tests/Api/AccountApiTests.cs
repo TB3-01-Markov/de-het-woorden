@@ -84,7 +84,7 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var user = await NewUserAsync("bram@example.com");
         var admin = (await LoginAsync(factory.CreateClient(), ApiFactory.AdminEmail, ApiFactory.AdminPassword))!;
-        var word = new WordDto(0, "tafelkleed", Article.Het, "tablecloth", null, "huis", null);
+        var word = new WordDto(0, "tafelkleed", Article.Het, "tablecloth", null, "huis", null, TranslationDe: "Tischdecke");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/admin/check")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/admin/check")).StatusCode);
@@ -93,7 +93,7 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var created = await admin.PostAsJsonAsync("/api/admin/words", word);
         var duplicate = await admin.PostAsJsonAsync("/api/admin/words", word);
         var import = await (await admin.PostAsJsonAsync("/api/admin/words/import",
-            new ImportWordsRequest("text;article;translation\nlamp;de;lamp\nhuis;het;house\nfoo;den;bar"))).Content.ReadFromJsonAsync<ImportWordsResponse>();
+            new ImportWordsRequest("text;article;translation;example;topic;rule;fr;ru;uk;de\nlamp;de;lamp;;huis;;lampe;лампа;лампа;Lampe\nhuis;het;house\nfoo;den;bar"))).Content.ReadFromJsonAsync<ImportWordsResponse>();
         var words = await user.GetFromJsonAsync<List<WordDto>>("/api/words");
 
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
@@ -102,8 +102,8 @@ public class AccountApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(1, import!.Added);
         Assert.Equal(["huis"], import.SkippedDuplicates);
         Assert.Single(import.Errors);
-        Assert.Contains(words!, w => w.Text == "tafelkleed");
-        Assert.Contains(words!, w => w.Text == "lamp");
+        Assert.Contains(words!, w => w is { Text: "tafelkleed", TranslationDe: "Tischdecke" });
+        Assert.Contains(words!, w => w is { Text: "lamp", TranslationDe: "Lampe" });
     }
 
     [Fact]

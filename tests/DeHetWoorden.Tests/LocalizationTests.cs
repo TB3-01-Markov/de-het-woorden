@@ -8,7 +8,7 @@ namespace DeHetWoorden.Tests;
 
 public partial class LocalizationTests
 {
-    private static readonly string[] Languages = ["en", "nl", "fr", "ru", "uk"];
+    private static readonly string[] Languages = ["en", "nl", "fr", "de", "ru", "uk"];
 
     public static TheoryData<string> Keys()
     {
@@ -90,21 +90,23 @@ public partial class LocalizationTests
     [Fact]
     public void Word_TranslationFor_FallsBackToEnglish_AndDutchHasNone()
     {
-        var word = new Word("huis", Article.Het, "house", TranslationRu: "дом");
+        var word = new Word("huis", Article.Het, "house", TranslationRu: "дом", TranslationDe: "Haus");
 
         Assert.Equal("дом", word.TranslationFor("ru"));
+        Assert.Equal("Haus", word.TranslationFor("de"));
         Assert.Equal("house", word.TranslationFor("fr"));
         Assert.Equal("house", word.TranslationFor("en"));
         Assert.Null(word.TranslationFor("nl"));
     }
 
     [Fact]
-    public void StarterWords_AllHaveFrenchRussianAndUkrainian() =>
+    public void StarterWords_HaveAllTranslations() =>
         Assert.All(DefaultWords.All, w =>
         {
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationFr), w.Text);
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationRu), w.Text);
             Assert.False(string.IsNullOrWhiteSpace(w.TranslationUk), w.Text);
+            Assert.False(string.IsNullOrWhiteSpace(w.TranslationDe), w.Text);
         });
 
     private static HashSet<string> Placeholders(string text) =>

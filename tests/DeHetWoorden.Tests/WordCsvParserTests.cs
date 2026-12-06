@@ -31,6 +31,24 @@ public class WordCsvParserTests
     }
 
     [Fact]
+    public void Parse_ReadsTheTranslationColumns_IncludingGerman()
+    {
+        var word = Assert.Single(WordCsvParser.Parse(Header + "huis;het;house;;huis;;maison;дом;дім;Haus"));
+
+        Assert.Equal(("maison", "дом", "дім", "Haus"), (word.TranslationFr, word.TranslationRu, word.TranslationUk, word.TranslationDe));
+    }
+
+    [Fact]
+    public void Parse_AcceptsFilesWithoutTheGermanColumn()
+    {
+        // CSV files made before German was added end after the Ukrainian column.
+        var word = Assert.Single(WordCsvParser.Parse(Header + "huis;het;house;;huis;;maison;дом;дім"));
+
+        Assert.Equal("дім", word.TranslationUk);
+        Assert.Null(word.TranslationDe);
+    }
+
+    [Fact]
     public void Parse_SkipsEmptyAndCommentLines() =>
         Assert.Single(WordCsvParser.Parse(Header + "\n# comment\nhuis;het;house\n"));
 

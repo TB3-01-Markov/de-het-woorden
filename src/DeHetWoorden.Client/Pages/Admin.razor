@@ -17,8 +17,8 @@ else
 {
     <details class="card">
         <summary>@L["admin.import"]</summary>
-        <p class="small muted">@L["admin.importHint"] <code>text;article;translation;example;topic;rule;fr;ru;uk</code></p>
-        <textarea class="input mono" rows="6" @bind="_csv" placeholder="text;article;translation;example;topic;rule;fr;ru;uk&#10;tafel;de;table;;huis;;table;стол;стіл"></textarea>
+        <p class="small muted">@L["admin.importHint"] <code>text;article;translation;example;topic;rule;fr;ru;uk;de</code></p>
+        <textarea class="input mono" rows="6" @bind="_csv" placeholder="text;article;translation;example;topic;rule;fr;ru;uk;de&#10;tafel;de;table;;huis;;table;стол;стіл;Tisch"></textarea>
         <button class="btn primary" @onclick="ImportAsync" disabled="@_busy">@L["admin.importButton"]</button>
         @if (_import is not null)
         {
@@ -36,7 +36,7 @@ else
 
     <div class="table-wrap">
         <table class="words-table">
-            <thead><tr><th>@L["admin.word"]</th><th>@L["admin.article"]</th><th>EN</th><th>FR</th><th>RU</th><th>UK</th><th>@L["admin.example"]</th><th>@L["admin.topic"]</th><th>@L["admin.rule"]</th><th></th></tr></thead>
+            <thead><tr><th>@L["admin.word"]</th><th>@L["admin.article"]</th><th>EN</th><th>FR</th><th>DE</th><th>RU</th><th>UA</th><th>@L["admin.example"]</th><th>@L["admin.topic"]</th><th>@L["admin.rule"]</th><th></th></tr></thead>
             <tbody>
                 @if (_editing is { Id: 0 })
                 {
@@ -55,6 +55,7 @@ else
                             <td class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</td>
                             <td>@w.Translation</td>
                             <td>@w.TranslationFr</td>
+                            <td>@w.TranslationDe</td>
                             <td>@w.TranslationRu</td>
                             <td>@w.TranslationUk</td>
                             <td class="small">@w.Example</td>
@@ -140,6 +141,7 @@ else
             </td>
             <td><input class="input" @bind="e.Translation" placeholder="house" /></td>
             <td><input class="input" @bind="e.TranslationFr" placeholder="maison" /></td>
+            <td><input class="input" @bind="e.TranslationDe" placeholder="Haus" /></td>
             <td><input class="input" @bind="e.TranslationRu" placeholder="дом" /></td>
             <td><input class="input" @bind="e.TranslationUk" placeholder="дім" /></td>
             <td><input class="input" @bind="e.Example" placeholder="Het huis is groot." /></td>
@@ -172,15 +174,17 @@ else
         public string? TranslationFr { get; set; }
         public string? TranslationRu { get; set; }
         public string? TranslationUk { get; set; }
+        public string? TranslationDe { get; set; }
 
         public static EditableWord From(WordDto w) => new()
         {
             Id = w.Id, Text = w.Text, Article = w.Article, Translation = w.Translation,
             Example = w.Example, Topic = w.Topic, RuleTag = w.RuleTag ?? "",
-            TranslationFr = w.TranslationFr, TranslationRu = w.TranslationRu, TranslationUk = w.TranslationUk
+            TranslationFr = w.TranslationFr, TranslationRu = w.TranslationRu, TranslationUk = w.TranslationUk,
+            TranslationDe = w.TranslationDe
         };
 
         public WordDto ToDto() => new(Id, Text, Article, Translation, Example, Topic, string.IsNullOrEmpty(RuleTag) ? null : RuleTag,
-            TranslationFr, TranslationRu, TranslationUk);
+            TranslationFr, TranslationRu, TranslationUk, TranslationDe);
     }
 }
