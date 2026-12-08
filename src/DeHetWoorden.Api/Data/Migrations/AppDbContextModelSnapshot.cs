@@ -48,6 +48,8 @@ namespace DeHetWoorden.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ParticipantId");
+
                     b.ToTable("Answers");
                 });
 
@@ -443,6 +445,15 @@ namespace DeHetWoorden.Api.Data.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("DeHetWoorden.Api.Data.Answer", b =>
+                {
+                    b.HasOne("DeHetWoorden.Api.Data.Participant", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DeHetWoorden.Api.Data.ChallengeWord", b =>

@@ -48,7 +48,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             e.Property(p => p.NextIndex).IsConcurrencyToken();
         });
 
-        builder.Entity<Answer>().Property(a => a.Chosen).HasConversion<string>().HasMaxLength(3);
+        builder.Entity<Answer>(e =>
+        {
+            e.Property(a => a.Chosen).HasConversion<string>().HasMaxLength(3);
+
+            // An answer belongs to a participant: removing the participant (or its room) removes its answers.
+            e.HasOne<Participant>().WithMany().HasForeignKey(a => a.ParticipantId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<UserProgress>().HasKey(p => p.UserId);
     }

@@ -1,4 +1,5 @@
 using DeHetWoorden.Api.Data;
+using DeHetWoorden.Core.Words;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -46,6 +47,57 @@ public class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Assert.Equal("Fahrrad", words["Fiets"].TranslationDe); // the text column ignores case
             Assert.Null(words["kast"].TranslationDe);                // not a starter word: left for the admin
             Assert.Null(words["kast"].TranslationZh);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task AnswerForeignKey_KeepsAnswers_RemovesOrphans_AndCascades()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dhw-fk-{Guid.NewGuid():N}.db");
+        try
+        {
+            await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={path}").Options);
+            var migrator = db.GetService<IMigrator>();
+
+            // A database from before the foreign key: a room, one participant with two answers,
+            // and an answer whose participant was removed when the room code was reused.
+            await migrator.MigrateAsync("AddSpanishArabicChineseTranslations");
+            var player = Guid.NewGuid();
+            await db.Database.ExecuteSqlRawAsync(
+                """
+                INSERT INTO "Challenges" ("Id", "Code", "HostTokenHash", "CreatedAt", "ExpiresAt") VALUES (1, 'DE-1234', 'h', '2026-12-01 10:00:00', '2026-12-01 11:00:00');
+                INSERT INTO "Participants" ("Id", "PublicId", "RoomId", "PlayerId", "Nickname", "StatusLevel", "Score", "Correct", "Streak",
+                    "TotalResponseMs", "NextIndex", "JoinedAt", "IsKicked")
+                VALUES ({0}, {1}, 1, {2}, 'Anna', 1, 25, 2, 2, 3000, 2, '2026-12-01 10:01:00', 0);
+                INSERT INTO "Answers" ("Id", "ParticipantId", "Index", "Chosen", "IsCorrect", "ResponseMs", "Points", "AnsweredAt")
+                VALUES (7, {0}, 0, 'De', 1, 1500, 10, '2026-12-01 10:01:10'),
+                       (8, {0}, 1, 'Het', 1, 1500, 15, '2026-12-01 10:01:20'),
+                       (9, {3}, 0, 'De', 0, 900, 0, '2026-11-01 09:00:00');
+                """,
+                player, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+            await migrator.MigrateAsync();
+
+            var answers = await db.Answers.OrderBy(a => a.Id).ToListAsync();
+            Assert.Equal([7L, 8L], answers.Select(a => a.Id));                 // the orphan is gone
+            Assert.All(answers, a => Assert.Equal(player, a.ParticipantId)); // the rest is unchanged
+            Assert.Equal([10, 15], answers.Select(a => a.Points));
+
+            // The rebuilt table still numbers new answers after the old ones.
+            db.Answers.Add(new Answer { ParticipantId = player, Index = 2, Chosen = Article.De, AnsweredAt = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+            Assert.True(await db.Answers.MaxAsync(a => a.Id) > 8);
+
+            // Removing a room now removes its participants and their answers too.
+            await db.Challenges.Where(r => r.Id == 1).ExecuteDeleteAsync();
+            Assert.Equal(0, await db.Participants.CountAsync());
+            Assert.Equal(0, await db.Answers.CountAsync());
+            Assert.Empty(await db.Database.SqlQueryRaw<string>("SELECT \"table\" AS \"Value\" FROM pragma_foreign_key_check").ToListAsync());
         }
         finally
         {

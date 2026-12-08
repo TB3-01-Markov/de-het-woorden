@@ -22,6 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LiveGameService>();
 builder.Services.AddScoped<WordPicker>();
 builder.Services.AddScoped<ChallengeService>();
+builder.Services.AddHostedService<ChallengeCleanup>(); // removes challenges 30 days after they ended
 builder.Services.AddSignalR();
 builder.AddAppAuth();
 builder.AddAppRateLimiting();
