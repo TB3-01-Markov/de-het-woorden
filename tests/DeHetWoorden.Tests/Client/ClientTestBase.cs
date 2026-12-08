@@ -1,0 +1,48 @@
+using System.Globalization;
+using Bunit;
+using DeHetWoorden.Client.I18n;
+using DeHetWoorden.Client.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DeHetWoorden.Tests.Client;
+
+/// <summary>
+/// Renders client components with the real services. The browser (JavaScript) is simulated by bUnit:
+/// localStorage is empty, so every test starts as a first visit. The server is <see cref="FakeServer"/>.
+/// </summary>
+[Collection(nameof(CultureChangingTests))] // Loc sets the process-wide culture
+public abstract class ClientTestBase : BunitContext
+{
+    private readonly CultureInfo _culture = CultureInfo.DefaultThreadCurrentCulture ?? CultureInfo.CurrentCulture;
+    private readonly CultureInfo _uiCulture = CultureInfo.DefaultThreadCurrentUICulture ?? CultureInfo.CurrentUICulture;
+
+    protected ClientTestBase(string language = "en")
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose; // calls not set up below return defaults (null, false)
+        JSInterop.Setup<string?>("dhw.get", "dhw.lang").SetResult(language);
+        JSInterop.Setup<string>("dhw.browserLanguage").SetResult("en-GB");
+
+        Services.AddScoped(_ => new HttpClient(Server) { BaseAddress = new Uri("http://localhost/") });
+        Services.AddScoped<Browser>();
+        Services.AddScoped<PlayerStore>();
+        Services.AddScoped<WordService>();
+        Services.AddScoped<AuthService>();
+        Services.AddScoped<CompetitionApi>();
+        Services.AddScoped<AdminApi>();
+        Services.AddScoped<Celebrations>();
+        Services.AddSingleton<Loc>();
+
+        // What Program.cs and MainLayout do before the first page renders.
+        Services.GetRequiredService<Loc>().InitializeAsync().GetAwaiter().GetResult();
+        Services.GetRequiredService<PlayerStore>().LoadAsync().GetAwaiter().GetResult();
+    }
+
+    protected FakeServer Server { get; } = new();
+
+    protected override void Dispose(bool disposing)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = _culture;
+        CultureInfo.DefaultThreadCurrentUICulture = _uiCulture;
+        base.Dispose(disposing);
+    }
+}
