@@ -10,8 +10,11 @@ namespace DeHetWoorden.Api.Live;
 /// <summary>
 /// Keeps live games in memory and runs their timers. Every change to a <see cref="LiveGame"/>
 /// happens under a lock on that game; broadcasts happen outside the lock.
+/// Timers use the <see cref="TimeProvider"/>, so tests can run a whole game on a test clock,
+/// and they stop when the application stops.
 /// </summary>
-public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock, RateLimitOptions limits, ILogger<LiveGameService> logger)
+public sealed class LiveGameService(
+    IHubContext<LiveHub> hub, TimeProvider clock, RateLimitOptions limits, IHostApplicationLifetime lifetime, ILogger<LiveGameService> logger)
 {
     public static readonly TimeSpan RevealDuration = TimeSpan.FromSeconds(4);
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(6);
@@ -79,7 +82,7 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
         }
 
         await BroadcastQuestionAsync(game);
-        _ = Task.Run(() => RunAsync(game));
+        _ = Task.Run(() => RunAsync(game, lifetime.ApplicationStopping));
     }
 
     public async Task<bool> SubmitAsync(string connectionId, string code, Article article)
@@ -157,7 +160,7 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
         return hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.State, state);
     }
 
-    private async Task RunAsync(LiveGame game)
+    private async Task RunAsync(LiveGame game, CancellationToken stopping)
     {
         try
         {
@@ -166,7 +169,7 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
                 // Wait until time is up or every connected player has answered.
                 while (true)
                 {
-                    await Task.Delay(Tick);
+                    await Task.Delay(Tick, clock, stopping);
                     lock (game)
                     {
                         if (game.IsTimeUp(Now) || game.AllAnswered) break;
@@ -190,7 +193,7 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
                     }
                 }
 
-                await Task.Delay(RevealDuration);
+                await Task.Delay(RevealDuration, clock, stopping);
 
                 bool more;
                 lock (game) more = game.Advance(Now);
@@ -204,6 +207,10 @@ public sealed class LiveGameService(IHubContext<LiveHub> hub, TimeProvider clock
 
                 await BroadcastQuestionAsync(game);
             }
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            // The application is shutting down.
         }
         catch (Exception ex)
         {
