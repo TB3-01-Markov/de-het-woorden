@@ -84,6 +84,19 @@ dotnet ef migrations add <Name> --project src/DeHetWoorden.Api --output-dir Data
 A database created by an older version (before migrations) is not upgraded: the app stops with a
 message asking to delete the file, and a new one is created on the next start.
 
+### Load test
+
+`ChallengeLoadTests` plays one challenge with 200 players at the same time (10 words each, 0.5–1.5 s
+between words) against the real API and a real SQLite file. It takes about a minute and depends on the
+machine, so a plain `dotnet test` and CI skip it. Run it on purpose:
+
+```powershell
+$env:DHW_LOAD_TESTS = "1"   # PowerShell; in bash: DHW_LOAD_TESTS=1 dotnet test ...
+dotnet test -c Release --filter "FullyQualifiedName~ChallengeLoadTests" --logger "console;verbosity=detailed"
+```
+
+It prints a `RESULT` line (errors, median, p95, max response time) and fails if any answer failed.
+
 ### Admin page
 
 The admin account is created at startup from two settings. Without both, there is no admin page.
