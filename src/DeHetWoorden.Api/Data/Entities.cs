@@ -19,8 +19,11 @@ public sealed class WordEntity
     public string? TranslationAr { get; set; }
     public string? TranslationZh { get; set; }
 
-    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag, TranslationFr, TranslationRu, TranslationUk, TranslationDe,
-        TranslationEs, TranslationAr, TranslationZh);
+    // Named arguments: the translations are all strings, so a swapped pair would still compile.
+    public Word ToWord() => new(
+        Text: Text, Article: Article, Translation: Translation, Example: Example, Topic: Topic, RuleTag: RuleTag,
+        TranslationFr: TranslationFr, TranslationRu: TranslationRu, TranslationUk: TranslationUk, TranslationDe: TranslationDe,
+        TranslationEs: TranslationEs, TranslationAr: TranslationAr, TranslationZh: TranslationZh);
 }
 
 public sealed class ChallengeRoom

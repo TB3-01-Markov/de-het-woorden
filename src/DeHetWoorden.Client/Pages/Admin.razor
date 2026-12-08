@@ -193,7 +193,10 @@ else
             TranslationDe = w.TranslationDe, TranslationEs = w.TranslationEs, TranslationAr = w.TranslationAr, TranslationZh = w.TranslationZh
         };
 
-        public WordDto ToDto() => new(Id, Text, Article, Translation, Example, Topic, string.IsNullOrEmpty(RuleTag) ? null : RuleTag,
-            TranslationFr, TranslationRu, TranslationUk, TranslationDe, TranslationEs, TranslationAr, TranslationZh);
+        public WordDto ToDto() => new(
+            Id: Id, Text: Text, Article: Article, Translation: Translation, Example: Example, Topic: Topic,
+            RuleTag: string.IsNullOrEmpty(RuleTag) ? null : RuleTag,
+            TranslationFr: TranslationFr, TranslationRu: TranslationRu, TranslationUk: TranslationUk, TranslationDe: TranslationDe,
+            TranslationEs: TranslationEs, TranslationAr: TranslationAr, TranslationZh: TranslationZh);
     }
 }

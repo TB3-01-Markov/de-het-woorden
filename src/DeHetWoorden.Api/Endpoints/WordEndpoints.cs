@@ -104,9 +104,10 @@ public static class WordEndpoints
         });
     }
 
-    private static WordDto ToDto(WordEntity w) =>
-        new(w.Id, w.Text, w.Article, w.Translation, w.Example, w.Topic, w.RuleTag, w.TranslationFr, w.TranslationRu, w.TranslationUk, w.TranslationDe,
-            w.TranslationEs, w.TranslationAr, w.TranslationZh);
+    private static WordDto ToDto(WordEntity w) => new(
+        Id: w.Id, Text: w.Text, Article: w.Article, Translation: w.Translation, Example: w.Example, Topic: w.Topic, RuleTag: w.RuleTag,
+        TranslationFr: w.TranslationFr, TranslationRu: w.TranslationRu, TranslationUk: w.TranslationUk, TranslationDe: w.TranslationDe,
+        TranslationEs: w.TranslationEs, TranslationAr: w.TranslationAr, TranslationZh: w.TranslationZh);
 
     private static string? Validate(WordDto dto)
     {

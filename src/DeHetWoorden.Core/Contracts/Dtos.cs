@@ -9,8 +9,11 @@ public sealed record WordDto(
     string? TranslationFr = null, string? TranslationRu = null, string? TranslationUk = null, string? TranslationDe = null,
     string? TranslationEs = null, string? TranslationAr = null, string? TranslationZh = null)
 {
-    public Word ToWord() => new(Text, Article, Translation, Example, Topic, RuleTag, TranslationFr, TranslationRu, TranslationUk, TranslationDe,
-        TranslationEs, TranslationAr, TranslationZh);
+    // Named arguments: the translations are all strings, so a swapped pair would still compile.
+    public Word ToWord() => new(
+        Text: Text, Article: Article, Translation: Translation, Example: Example, Topic: Topic, RuleTag: RuleTag,
+        TranslationFr: TranslationFr, TranslationRu: TranslationRu, TranslationUk: TranslationUk, TranslationDe: TranslationDe,
+        TranslationEs: TranslationEs, TranslationAr: TranslationAr, TranslationZh: TranslationZh);
 }
 
 public sealed record ImportWordsRequest(string Csv);
