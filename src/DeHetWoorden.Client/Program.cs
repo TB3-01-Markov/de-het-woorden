@@ -16,6 +16,8 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CompetitionApi>();
 builder.Services.AddScoped<AdminApi>();
 builder.Services.AddScoped<Celebrations>();
+builder.Services.AddScoped<CompetitionRewards>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Loc>();
 
 var host = builder.Build();

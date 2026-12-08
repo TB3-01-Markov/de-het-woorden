@@ -3,6 +3,7 @@ using Bunit;
 using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Client.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DeHetWoorden.Tests.Client;
 
@@ -30,6 +31,8 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<CompetitionApi>();
         Services.AddScoped<AdminApi>();
         Services.AddScoped<Celebrations>();
+        Services.AddScoped<CompetitionRewards>();
+        Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<Loc>();
 
         // What Program.cs and MainLayout do before the first page renders.
@@ -38,6 +41,9 @@ public abstract class ClientTestBase : BunitContext
     }
 
     protected FakeServer Server { get; } = new();
+
+    /// <summary>The clock of the blitz timer; tests move it forward by hand.</summary>
+    protected FakeTimeProvider Clock { get; } = new();
 
     protected override void Dispose(bool disposing)
     {

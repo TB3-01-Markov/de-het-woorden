@@ -1,0 +1,45 @@
+@* The end of a training round: score, accuracy, mistakes and what to do next. *@
+<div class="summary">
+    <h1>@(Summary.Perfect ? "Foutloos!" : L["train.done"])</h1>
+    <div class="summary-stats">
+        <div><strong class="ltr">@Summary.Correct / @Summary.Answered</strong><span>@L["train.correct"]</span></div>
+        <div><strong>@Summary.Accuracy.ToString("P0")</strong><span>@L["train.accuracy"]</span></div>
+        <div><strong>@Summary.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
+        <div><strong>+@Summary.Points</strong><span>@L["train.points"]</span></div>
+    </div>
+    @if (Summary.NewBlitzRecord)
+    {
+        <p class="success">@L["train.blitzRecord", Summary.Correct]</p>
+    }
+    else if (Mode == TrainingMode.Blitz)
+    {
+        <p class="muted">@L["train.blitzBest", BestBlitz]</p>
+    }
+    @if (Summary.Mistakes.Count > 0)
+    {
+        <h2>@L["train.yourMistakes"]</h2>
+        <ul class="mistakes">
+            @foreach (var w in Summary.Mistakes)
+            {
+                var translation = L.Translation(w);
+                <li><strong class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</strong> @w.Text @if (translation is not null) {<span class="muted">— @translation</span>}</li>
+            }
+        </ul>
+    }
+    <div class="row">
+        <button class="btn primary" @onclick="OnRestart">@L["train.again"]</button>
+        @if (Summary.Mistakes.Count > 0 && Mode != TrainingMode.Mistakes)
+        {
+            <a class="btn" href="train/mistakes">@L["train.practiseMistakes"]</a>
+        }
+        <a class="btn" href="">@L["common.home"]</a>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SessionSummary Summary { get; set; } = default!;
+    [Parameter] public TrainingMode Mode { get; set; }
+    /// <summary>Best result in 60 seconds, shown after a blitz round without a new record.</summary>
+    [Parameter] public int BestBlitz { get; set; }
+    [Parameter] public EventCallback OnRestart { get; set; }
+}

@@ -1,6 +1,5 @@
 @page "/train"
 @page "/train/{Mode}"
-@implements IAsyncDisposable
 @inject PlayerStore Store
 @inject WordService Words
 @inject Celebrations Celebrations
@@ -22,42 +21,7 @@ else if (_session.Items.Count == 0)
 }
 else if (_summary is not null)
 {
-    <div class="summary">
-        <h1>@(_summary.Perfect ? "Foutloos!" : L["train.done"])</h1>
-        <div class="summary-stats">
-            <div><strong class="ltr">@_summary.Correct / @_summary.Answered</strong><span>@L["train.correct"]</span></div>
-            <div><strong>@_summary.Accuracy.ToString("P0")</strong><span>@L["train.accuracy"]</span></div>
-            <div><strong>@_summary.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
-            <div><strong>+@_summary.Points</strong><span>@L["train.points"]</span></div>
-        </div>
-        @if (_summary.NewBlitzRecord)
-        {
-            <p class="success">@L["train.blitzRecord", _summary.Correct]</p>
-        }
-        else if (_parsedMode == TrainingMode.Blitz)
-        {
-            <p class="muted">@L["train.blitzBest", Store.State.Stats.BestBlitz]</p>
-        }
-        @if (_summary.Mistakes.Count > 0)
-        {
-            <h2>@L["train.yourMistakes"]</h2>
-            <ul class="mistakes">
-                @foreach (var w in _summary.Mistakes)
-                {
-                    var translation = L.Translation(w);
-                    <li><strong class="@w.Article.ToString().ToLowerInvariant()">@w.Article.ToString().ToLowerInvariant()</strong> @w.Text @if (translation is not null) {<span class="muted">— @translation</span>}</li>
-                }
-            </ul>
-        }
-        <div class="row">
-            <button class="btn primary" @onclick="RestartAsync">@L["train.again"]</button>
-            @if (_summary.Mistakes.Count > 0 && _parsedMode != TrainingMode.Mistakes)
-            {
-                <a class="btn" href="train/mistakes">@L["train.practiseMistakes"]</a>
-            }
-            <a class="btn" href="">@L["common.home"]</a>
-        </div>
-    </div>
+    <SessionSummaryView Summary="_summary" Mode="_parsedMode" BestBlitz="Store.State.Stats.BestBlitz" OnRestart="RestartAsync" />
 }
 else if ((_feedback?.Item ?? _session.Current) is { } item)
 {
@@ -67,7 +31,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
             <span class="muted">@Title</span>
             @if (_parsedMode == TrainingMode.Blitz)
             {
-                <span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @L["common.seconds", _secondsLeft]</span>
+                <BlitzTimer @key="_round" OnTimeUp="TimeUpAsync" />
             }
             else
             {
@@ -97,18 +61,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
 
         @if (_feedback is { Correct: false } fb && _parsedMode != TrainingMode.Blitz)
         {
-            <div class="feedback">
-                <p class="big"><strong class="dutch">@fb.Item.Word.WithArticle</strong>@if (L.Translation(fb.Item.Word) is { } translation) {<text> — @translation</text>}</p>
-                @if (fb.Item.Word.Example is not null)
-                {
-                    <p class="muted"><em class="dutch">@fb.Item.Word.Example</em></p>
-                }
-                @if (fb.Rule is not null)
-                {
-                    <p class="rule-hint">💡 @L.RuleText(fb.Rule)</p>
-                }
-                <button class="btn primary" @onclick="NextAsync">@L["train.next"]</button>
-            </div>
+            <AnswerFeedback Result="fb" OnNext="NextAsync" />
         }
         else
         {
@@ -136,8 +89,7 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
     private string? _pop;
     private int _popKey;
     private DateTime _shownAt;
-    private int _secondsLeft = 60;
-    private CancellationTokenSource? _timerCts;
+    private int _round; // a new blitz timer for every round
     private bool _busy;
     private Status? _deferredLevelUp;
     private readonly List<MedalUnlock> _deferredMedals = [];
@@ -163,19 +115,14 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
 
     private async Task StartAsync()
     {
-        _timerCts?.Cancel();
+        _round++;
         var words = await Words.GetAsync();
         var items = SessionPlanner.Plan(words, Store.State, _parsedMode, DateTime.Now, Random.Shared, Filter);
         _session = new TrainingSession(Store.State, items, _parsedMode);
         _summary = null;
         _feedback = null;
         _chosen = null;
-        _secondsLeft = 60;
         ShowQuestion();
-        if (_parsedMode == TrainingMode.Blitz && items.Count > 0)
-        {
-            _ = RunTimerAsync((_timerCts = new CancellationTokenSource()).Token);
-        }
     }
 
     private Task RestartAsync() => StartAsync();
@@ -275,7 +222,6 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
     private async Task FinishAsync()
     {
         if (_session is null || _summary is not null) return;
-        _timerCts?.Cancel();
         _summary = _session.Finish(DateTime.Now);
         await Store.SaveAsync();
         Celebrations.Add(_deferredLevelUp, _deferredMedals.Concat(_summary.NewMedals));
@@ -296,26 +242,10 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
         await FinishAsync();
     }
 
-    private async Task RunTimerAsync(CancellationToken token)
+    private async Task TimeUpAsync()
     {
-        try
-        {
-            while (_secondsLeft > 0)
-            {
-                await Task.Delay(1000, token);
-                _secondsLeft--;
-                await InvokeAsync(StateHasChanged);
-            }
-
-            await InvokeAsync(async () =>
-            {
-                await FinishAsync();
-                StateHasChanged();
-            });
-        }
-        catch (TaskCanceledException)
-        {
-        }
+        await FinishAsync();
+        StateHasChanged();
     }
 
     private async Task SpeakAsync()
@@ -329,10 +259,4 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
 
     private static string Highlight(string prompt) =>
         System.Net.WebUtility.HtmlEncode(prompt).Replace(SentencePrompts.Gap, "<span class=\"gap\">___</span>");
-
-    public ValueTask DisposeAsync()
-    {
-        _timerCts?.Cancel();
-        return ValueTask.CompletedTask;
-    }
 }

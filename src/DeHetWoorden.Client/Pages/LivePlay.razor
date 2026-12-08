@@ -3,8 +3,7 @@
 @using Microsoft.AspNetCore.SignalR.Client
 @inject CompetitionApi Api
 @inject PlayerStore Store
-@inject Celebrations Celebrations
-@inject AuthService Auth
+@inject CompetitionRewards Rewards
 @inject Browser Browser
 @inject NavigationManager Nav
 
@@ -19,16 +18,8 @@
     else if (_joined is null)
     {
         <h1>@L["home.live"] <span class="code">@Code</span></h1>
-        <form class="card form" @onsubmit="JoinAsync">
-            <label for="nick">@L["form.nickname"]</label>
-            <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
-            @if (_error is not null) { <p class="error">@_error</p> }
-            @if (_suggestion is not null)
-            {
-                <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", _suggestion]</button>
-            }
-            <button class="btn primary huge" type="submit" disabled="@_busy">@L["compete.joinButton"]</button>
-        </form>
+        <NicknameForm InitialNickname="@_nickname" Error="@_error" Suggestion="@_suggestion" Busy="_busy"
+                      ButtonText="@L["compete.joinButton"]" OnJoin="JoinWithAsync" />
     }
     else if (_final is not null)
     {
@@ -112,7 +103,7 @@
     private Article? _sent;
     private int _score;
     private readonly LiveClock _clock = new();
-    private System.Threading.Timer? _ticker;
+    private CountdownTicker? _ticker;
     private string? _error;
     private string? _suggestion;
     private string? _fatal;
@@ -125,7 +116,7 @@
         Code = Code.ToUpperInvariant();
         _nickname = Store.State.Nickname ?? "";
 
-        _hub = new HubConnectionBuilder().WithUrl(Nav.ToAbsoluteUri("hubs/live")).WithAutomaticReconnect().Build();
+        _hub = LiveConnection.Create(Nav);
         _hub.On<LiveState>(LiveEvents.State, s => Update(() => _state = s));
         _hub.On<LiveQuestion?>(LiveEvents.Question, q => Update(() =>
         {
@@ -165,16 +156,9 @@
             await JoinWithAsync(membership.Nickname);
         }
 
-        _ticker = new System.Threading.Timer(_ => { if (_question is not null && _reveal is null) InvokeAsync(StateHasChanged); }, null, 250, 250);
+        _ticker = new CountdownTicker(() => _question is not null && _reveal is null, () => InvokeAsync(StateHasChanged));
     }
 
-    private async Task JoinAsync() => await JoinWithAsync(_nickname);
-
-    private async Task UseSuggestionAsync()
-    {
-        _nickname = _suggestion!;
-        await JoinAsync();
-    }
 
     private async Task JoinWithAsync(string nickname)
     {
@@ -227,10 +211,7 @@
         var mine = final.FirstOrDefault(e => e.PublicId == _publicId);
         if (mine is not null)
         {
-            _reward = Store.State.ApplyCompetitionResult($"l:{Code}:{DateTime.Now:yyyyMMdd}", mine.Score, mine.Rank == 1 && mine.Score > 0, DateTime.Now);
-            await Store.SaveAsync();
-            Celebrations.Add(_reward.LevelUp, _reward.NewMedals);
-            _ = Auth.SyncAsync();
+            _reward = await Rewards.GiveAsync(CompetitionRewards.LiveKey(Code, DateTime.Now), mine, won: mine.Rank == 1 && mine.Score > 0);
         }
 
         StateHasChanged();

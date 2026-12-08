@@ -1,0 +1,43 @@
+@implements IDisposable
+@inject TimeProvider Clock
+@* Counts down a blitz round and says when the time is up. Stops when it leaves the page. *@
+<span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @L["common.seconds", _secondsLeft]</span>
+
+@code {
+    [Parameter] public int Seconds { get; set; } = 60;
+    [Parameter] public EventCallback OnTimeUp { get; set; }
+
+    private readonly CancellationTokenSource _stop = new();
+    private int _secondsLeft;
+
+    protected override void OnInitialized()
+    {
+        _secondsLeft = Seconds;
+        _ = RunAsync(_stop.Token);
+    }
+
+    private async Task RunAsync(CancellationToken token)
+    {
+        try
+        {
+            while (_secondsLeft > 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), Clock, token);
+                _secondsLeft--;
+                await InvokeAsync(StateHasChanged);
+            }
+
+            await InvokeAsync(OnTimeUp.InvokeAsync);
+        }
+        catch (OperationCanceledException)
+        {
+            // The round ended another way, or the page was left.
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+}

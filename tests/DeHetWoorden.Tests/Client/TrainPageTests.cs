@@ -58,6 +58,50 @@ public class TrainPageTests : ClientTestBase
         }
     }
 
+    [Fact]
+    public void Blitz_CountsDown_AndEndsTheRoundAfterAMinute()
+    {
+        var page = Render<Train>(p => p.Add(t => t.Mode, "blitz"));
+        page.WaitForElement(".word");
+        Assert.Equal("⏱ 60 s", Timer(page));
+
+        Tick(page, 59);
+        Assert.DoesNotContain("low", page.Find(".timer").ClassList);
+
+        Tick(page, 10);
+        Assert.Contains("low", page.Find(".timer").ClassList); // the last 10 seconds
+
+        Tick(page, 0);
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll(".summary")), Wait);
+        Assert.Contains("0 / 0", page.Find(".summary-stats").TextContent);
+    }
+
+    [Fact]
+    public void WrongAnswer_InBlitz_ShowsNoFeedbackCard()
+    {
+        var page = Render<Train>(p => p.Add(t => t.Mode, "blitz"));
+        var word = CurrentWord(page);
+
+        page.Find(word.Article == Article.De ? ".answer.het" : ".answer.de").Click();
+
+        Assert.Empty(page.FindAll(".feedback")); // blitz keeps going without the explanation
+    }
+
+    private static string Timer(IRenderedComponent<Train> page) => page.Find(".timer").TextContent.Trim();
+
+    /// <summary>Moves the clock one second at a time, like a real one, until the timer shows <paramref name="secondsLeft"/>.</summary>
+    private void Tick(IRenderedComponent<Train> page, int secondsLeft)
+    {
+        while (int.Parse(Timer(page).Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture) > secondsLeft)
+        {
+            var before = Timer(page);
+            Clock.Advance(TimeSpan.FromSeconds(1));
+            if (page.FindAll(".timer").Count == 0) return; // the round is over
+            page.WaitForAssertion(() => Assert.True(page.FindAll(".timer").Count == 0 || Timer(page) != before), Wait);
+            if (page.FindAll(".timer").Count == 0) return;
+        }
+    }
+
     private static Word CurrentWord(IRenderedComponent<Train> page)
     {
         var text = page.WaitForElement(".word").TextContent.Trim();

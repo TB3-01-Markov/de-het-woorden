@@ -1,0 +1,41 @@
+@* Joining a challenge or a live game: the nickname, the server's error and a free nickname to take instead. *@
+<form class="card form" @onsubmit="() => OnJoin.InvokeAsync(_nickname)">
+    <label for="nick">@L["form.nickname"]</label>
+    <input id="nick" class="input" @bind="_nickname" maxlength="16" autocomplete="nickname" />
+    @if (Error is not null) { <p class="error">@Error</p> }
+    @if (Suggestion is not null)
+    {
+        <button type="button" class="btn" @onclick="UseSuggestionAsync">@L["form.useSuggestion", Suggestion]</button>
+    }
+    <button class="btn primary huge" type="submit" disabled="@Busy">@ButtonText</button>
+</form>
+
+@code {
+    /// <summary>The nickname this device used last time.</summary>
+    [Parameter] public string InitialNickname { get; set; } = "";
+    [Parameter] public string? Error { get; set; }
+    /// <summary>A free variant when the nickname is taken.</summary>
+    [Parameter] public string? Suggestion { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    [Parameter, EditorRequired] public string ButtonText { get; set; } = "";
+    [Parameter] public EventCallback<string> OnJoin { get; set; }
+
+    private string _nickname = "";
+    private string? _initial;
+
+    protected override void OnParametersSet()
+    {
+        // Take the saved nickname when it arrives, but never overwrite what the player is typing.
+        if (InitialNickname != _initial)
+        {
+            _initial = InitialNickname;
+            _nickname = InitialNickname;
+        }
+    }
+
+    private Task UseSuggestionAsync()
+    {
+        _nickname = Suggestion!;
+        return OnJoin.InvokeAsync(_nickname);
+    }
+}

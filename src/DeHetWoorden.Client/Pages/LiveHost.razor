@@ -83,7 +83,7 @@
     private IReadOnlyList<LeaderboardEntry>? _final;
     private int _answers;
     private readonly LiveClock _clock = new();
-    private System.Threading.Timer? _ticker;
+    private CountdownTicker? _ticker;
     private string? _error;
     private string? _startError;
     private bool _starting;
@@ -98,7 +98,7 @@
             return;
         }
 
-        _hub = new HubConnectionBuilder().WithUrl(Nav.ToAbsoluteUri("hubs/live")).WithAutomaticReconnect().Build();
+        _hub = LiveConnection.Create(Nav);
         _hub.On<LiveState>(LiveEvents.State, s => Update(() => _state = s));
         _hub.On<LiveQuestion?>(LiveEvents.Question, q => Update(() =>
         {
@@ -122,7 +122,7 @@
             _error = ex is HubException ? L.ErrorCode(HubErrorCode(ex)) : L["live.connectFailed"];
         }
 
-        _ticker = new System.Threading.Timer(_ => { if (_question is not null && _reveal is null) InvokeAsync(StateHasChanged); }, null, 250, 250);
+        _ticker = new CountdownTicker(() => _question is not null && _reveal is null, () => InvokeAsync(StateHasChanged));
     }
 
     private async Task JoinAsync()

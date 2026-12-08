@@ -1,0 +1,18 @@
+@* After a wrong answer: the word with its article, the translation, an example and the rule. *@
+<div class="feedback">
+    <p class="big"><strong class="dutch">@Result.Item.Word.WithArticle</strong>@if (L.Translation(Result.Item.Word) is { } translation) {<text> — @translation</text>}</p>
+    @if (Result.Item.Word.Example is not null)
+    {
+        <p class="muted"><em class="dutch">@Result.Item.Word.Example</em></p>
+    }
+    @if (Result.Rule is not null)
+    {
+        <p class="rule-hint">💡 @L.RuleText(Result.Rule)</p>
+    }
+    <button class="btn primary" @onclick="OnNext">@L["train.next"]</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public AnswerResult Result { get; set; } = default!;
+    [Parameter] public EventCallback OnNext { get; set; }
+}
