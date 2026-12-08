@@ -1,96 +1,103 @@
 @page "/l/{Code}"
 @implements IAsyncDisposable
-@using Microsoft.AspNetCore.SignalR.Client
+@implements ILivePlayerEvents
+@inject Func<ILivePlayerConnection> NewConnection
 @inject CompetitionApi Api
 @inject PlayerStore Store
 @inject CompetitionRewards Rewards
 @inject Browser Browser
-@inject NavigationManager Nav
 
 <PageTitle>Live @Code — De of Het?</PageTitle>
 
 <div class="live-play">
-    @if (_fatal is not null)
+    @switch (_screen)
     {
-        <p class="error big">@_fatal</p>
-        <a class="btn" href="">@L["common.home"]</a>
-    }
-    else if (_joined is null)
-    {
-        <h1>@L["home.live"] <span class="code">@Code</span></h1>
-        <NicknameForm InitialNickname="@_nickname" Error="@_error" Suggestion="@_suggestion" Busy="_busy"
-                      ButtonText="@L["compete.joinButton"]" OnJoin="JoinWithAsync" />
-    }
-    else if (_final is not null)
-    {
-        var mine = _final.FirstOrDefault(e => e.PublicId == _publicId);
-        <h1>@L["live.gameOver"]</h1>
-        @if (mine is not null)
-        {
-            <p class="big center"><strong>@L["live.finished", mine.Rank, mine.Score]</strong></p>
-            @if (_reward is { PointsAdded: > 0 }) { <p class="success center">@L["challenge.added", _reward.PointsAdded]</p> }
-        }
-        <LeaderboardTable Entries="_final" OwnPublicId="_publicId" />
-        <a class="btn" href="">@L["common.home"]</a>
-    }
-    else if (_question is not null && _reveal is null)
-    {
-        <div class="trainer-top">
-            <span class="muted ltr">@(_question.Index + 1) / @_question.Total</span>
-            <span class="big">@L["common.seconds", _clock.Whole]</span>
-            <span class="muted">@L.Plural("common.points", _score)</span>
-        </div>
-        <div class="timer-bar"><div style="width:@_clock.Percent%"></div></div>
-        @if (_sent is null)
-        {
-            <p class="center muted">@L["live.lookScreen"]</p>
-            <AnswerButtons Disabled="_clock.SecondsLeft <= 0" OnAnswer="SubmitAsync" />
-        }
-        else
-        {
-            <p class="big center">@L["live.sent", _sent.Value.ToString().ToLowerInvariant()]</p>
-            <p class="muted center">@L["live.waitOthers"]</p>
-        }
-    }
-    else if (_reveal is not null)
-    {
-        <div class="result-card @(_personal?.Correct == true ? "ok" : "bad")">
-            @if (_personal is null || !_personal.Answered)
+        case Screen.Fatal:
+            <p class="error big">@_fatal</p>
+            <a class="btn" href="">@L["common.home"]</a>
+            break;
+
+        case Screen.Join:
+            <h1>@L["home.live"] <span class="code">@Code</span></h1>
+            <NicknameForm InitialNickname="@_nickname" Error="@_error" Suggestion="@_suggestion" Busy="_busy"
+                          ButtonText="@L["compete.joinButton"]" OnJoin="JoinWithAsync" />
+            break;
+
+        case Screen.Final:
+            var mine = _final!.FirstOrDefault(e => e.PublicId == _publicId);
+            <h1>@L["live.gameOver"]</h1>
+            @if (mine is not null)
             {
-                <p class="big">@L["live.tooLate"]</p>
+                <p class="big center"><strong>@L["live.finished", mine.Rank, mine.Score]</strong></p>
+                @if (_reward is { PointsAdded: > 0 }) { <p class="success center">@L["challenge.added", _reward.PointsAdded]</p> }
             }
-            else if (_personal.Correct)
+            <LeaderboardTable Entries="_final" OwnPublicId="_publicId" />
+            <a class="btn" href="">@L["common.home"]</a>
+            break;
+
+        case Screen.Question:
+            <div class="trainer-top">
+                <span class="muted ltr">@(_question!.Index + 1) / @_question.Total</span>
+                <span class="big">@L["common.seconds", _clock.Whole]</span>
+                <span class="muted">@L.Plural("common.points", _score)</span>
+            </div>
+            <div class="timer-bar"><div style="width:@_clock.Percent%"></div></div>
+            @if (_sent is null)
             {
-                <p class="big">@L["live.correctPts", _personal.Points]</p>
+                <p class="center muted">@L["live.lookScreen"]</p>
+                <AnswerButtons Disabled="_clock.SecondsLeft <= 0" OnAnswer="SubmitAsync" />
             }
             else
             {
-                <p class="big">@L["live.wrong"]</p>
+                <p class="big center">@L["live.sent", _sent.Value.ToString().ToLowerInvariant()]</p>
+                <p class="muted center">@L["live.waitOthers"]</p>
             }
-            <p>@L["live.itWas", _reveal.WithArticle]</p>
-            @if (_personal is not null)
-            {
-                <p>@L["live.youAre", _personal.Rank, _personal.Score, _personal.Streak]</p>
-            }
-        </div>
-    }
-    else
-    {
-        <h1>@L["live.youreIn", _joined]</h1>
-        <p class="muted">@L["live.waitHost"] @L.Plural("common.players", _state?.Players.Count ?? 0)</p>
-        <div class="chips">
-            @foreach (var p in _state?.Players ?? [])
-            {
-                <span class="chip @(p.PublicId == _publicId ? "own" : "")">@p.Nickname</span>
-            }
-        </div>
+            break;
+
+        case Screen.Result:
+            <div class="result-card @(_personal?.Correct == true ? "ok" : "bad")">
+                @if (_personal is null || !_personal.Answered)
+                {
+                    <p class="big">@L["live.tooLate"]</p>
+                }
+                else if (_personal.Correct)
+                {
+                    <p class="big">@L["live.correctPts", _personal.Points]</p>
+                }
+                else
+                {
+                    <p class="big">@L["live.wrong"]</p>
+                }
+                <p>@L["live.itWas", _reveal!.WithArticle]</p>
+                @if (_personal is not null)
+                {
+                    <p>@L["live.youAre", _personal.Rank, _personal.Score, _personal.Streak]</p>
+                }
+            </div>
+            break;
+
+        case Screen.Lobby:
+            <h1>@L["live.youreIn", _joined]</h1>
+            <p class="muted">@L["live.waitHost"] @L.Plural("common.players", _state?.Players.Count ?? 0)</p>
+            <div class="chips">
+                @foreach (var p in _state?.Players ?? [])
+                {
+                    <span class="chip @(p.PublicId == _publicId ? "own" : "")">@p.Nickname</span>
+                }
+            </div>
+            break;
     }
 </div>
 
 @code {
     [Parameter] public string Code { get; set; } = "";
 
-    private HubConnection? _hub;
+    /// <summary>What the player sees. <see cref="Show"/> holds the rules for moving between screens.</summary>
+    private enum Screen { Join, Lobby, Question, Result, Final, Fatal }
+
+    private Screen _screen = Screen.Join;
+
+    private ILivePlayerConnection? _live;
     private string _nickname = "";
     private string? _joined;
     private Guid? _publicId;
@@ -116,36 +123,14 @@
         Code = Code.ToUpperInvariant();
         _nickname = Store.State.Nickname ?? "";
 
-        _hub = LiveConnection.Create(Nav);
-        _hub.On<LiveState>(LiveEvents.State, s => Update(() => _state = s));
-        _hub.On<LiveQuestion?>(LiveEvents.Question, q => Update(() =>
-        {
-            _question = q;
-            _reveal = null;
-            _personal = null;
-            _sent = null;
-            if (q is not null) _clock.Set(q.SecondsLeft, q.SecondsPerWord);
-        }));
-        _hub.On<LiveReveal>(LiveEvents.Reveal, r => Update(() => _reveal = r));
-        _hub.On<LivePersonalResult>(LiveEvents.Personal, p => Update(() =>
-        {
-            _personal = p;
-            _score = p.Score;
-        }));
-        _hub.On<List<LeaderboardEntry>>(LiveEvents.Finished, f => _ = InvokeAsync(() => FinishAsync(f)));
-        _hub.On(LiveEvents.Kicked, () => Update(() => _fatal = L["live.kicked"]));
-        _hub.Reconnected += async _ =>
-        {
-            if (_joined is not null) await JoinWithAsync(_joined);
-        };
-
+        _live = NewConnection();
         try
         {
-            await _hub.StartAsync();
+            await _live.StartAsync(this);
         }
         catch (Exception)
         {
-            _fatal = L["live.offline"];
+            Fail(L["live.offline"]);
             return;
         }
 
@@ -156,9 +141,47 @@
             await JoinWithAsync(membership.Nickname);
         }
 
-        _ticker = new CountdownTicker(() => _question is not null && _reveal is null, () => InvokeAsync(StateHasChanged));
+        _ticker = new CountdownTicker(() => _screen == Screen.Question, () => InvokeAsync(StateHasChanged));
     }
 
+    // Events from the hub (they arrive outside the render loop, so each one asks for a new render).
+
+    public Task OnState(LiveState state) => Update(() => _state = state);
+
+    public Task OnQuestion(LiveQuestion? question) => Update(() =>
+    {
+        _question = question;
+        _reveal = null;
+        _personal = null;
+        _sent = null;
+        if (question is not null) _clock.Set(question.SecondsLeft, question.SecondsPerWord);
+        Show(question is null ? Screen.Lobby : Screen.Question);
+    });
+
+    public Task OnReveal(LiveReveal reveal) => Update(() =>
+    {
+        _reveal = reveal;
+        Show(Screen.Result);
+    });
+
+    public Task OnPersonal(LivePersonalResult result) => Update(() =>
+    {
+        _personal = result;
+        _score = result.Score;
+    });
+
+    public Task OnFinished(IReadOnlyList<LeaderboardEntry> final)
+    {
+        _ = InvokeAsync(() => FinishAsync(final.ToList()));
+        return Task.CompletedTask;
+    }
+
+    public Task OnKicked() => Update(() => Fail(L["live.kicked"]));
+
+    public async Task OnReconnected()
+    {
+        if (_joined is not null) await JoinWithAsync(_joined);
+    }
 
     private async Task JoinWithAsync(string nickname)
     {
@@ -166,13 +189,13 @@
         _error = null;
         _suggestion = null;
         var level = StatusLevels.For(Store.State.TotalScore).Level;
-        var result = await _hub!.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, Code, Store.State.PlayerId, nickname, level);
+        var result = await _live!.JoinAsync(Code, Store.State.PlayerId, nickname, level);
         _busy = false;
         if (!result.Ok)
         {
             if (result.Error?.Code is ErrorCodes.GameNotFound or ErrorCodes.GameEnded or ErrorCodes.Removed)
             {
-                _fatal = L.Error(result.Error);
+                Fail(L.Error(result.Error)!);
             }
 
             _error = L.Error(result.Error);
@@ -192,22 +215,24 @@
         _reveal = s.Reveal;
         if (s.Question is { } q) _clock.Set(q.SecondsLeft, q.SecondsPerWord);
         _score = s.Players.FirstOrDefault(p => p.PublicId == _publicId)?.Score ?? 0;
+        Show(s.Reveal is not null ? Screen.Result : s.Question is not null ? Screen.Question : Screen.Lobby, joining: true);
         if (s.Final is not null) await FinishAsync(s.Final.ToList());
         StateHasChanged();
     }
 
     private async Task SubmitAsync(Article article)
     {
-        if (_sent is not null || _hub is null) return;
+        if (_sent is not null || _live is null) return;
         _sent = article;
         await Browser.VibrateAsync(30);
-        var accepted = await _hub.InvokeAsync<bool>(LiveHubMethods.Submit, Code, article);
+        var accepted = await _live.SubmitAsync(Code, article);
         if (!accepted) _sent = null;
     }
 
     private async Task FinishAsync(List<LeaderboardEntry> final)
     {
         _final = final;
+        Show(Screen.Final);
         var mine = final.FirstOrDefault(e => e.PublicId == _publicId);
         if (mine is not null)
         {
@@ -217,15 +242,34 @@
         StateHasChanged();
     }
 
-    private void Update(Action change)
+    /// <summary>
+    /// Moves to another screen. An error stays on screen; the final ranking stays (only an error replaces it);
+    /// before joining, only joining or an error leaves the form.
+    /// </summary>
+    private void Show(Screen next, bool joining = false)
+    {
+        if (_screen == Screen.Fatal) return;
+        if (_screen == Screen.Final && next != Screen.Fatal) return;
+        if (_screen == Screen.Join && !joining && next != Screen.Fatal) return;
+        _screen = next;
+    }
+
+    private void Fail(string message)
+    {
+        _fatal = message;
+        Show(Screen.Fatal);
+    }
+
+    private Task Update(Action change)
     {
         change();
-        InvokeAsync(StateHasChanged);
+        _ = InvokeAsync(StateHasChanged);
+        return Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync()
     {
         _ticker?.Dispose();
-        if (_hub is not null) await _hub.DisposeAsync();
+        if (_live is not null) await _live.DisposeAsync();
     }
 }

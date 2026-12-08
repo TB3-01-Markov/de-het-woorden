@@ -1,6 +1,7 @@
 using DeHetWoorden.Client;
 using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Client.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
@@ -17,6 +18,7 @@ builder.Services.AddScoped<CompetitionApi>();
 builder.Services.AddScoped<AdminApi>();
 builder.Services.AddScoped<Celebrations>();
 builder.Services.AddScoped<CompetitionRewards>();
+builder.Services.AddScoped<Func<ILivePlayerConnection>>(sp => () => new SignalRLivePlayerConnection(sp.GetRequiredService<NavigationManager>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Loc>();
 

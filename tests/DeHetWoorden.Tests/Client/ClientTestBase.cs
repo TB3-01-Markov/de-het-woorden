@@ -2,6 +2,7 @@ using System.Globalization;
 using Bunit;
 using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Client.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -32,6 +33,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<AdminApi>();
         Services.AddScoped<Celebrations>();
         Services.AddScoped<CompetitionRewards>();
+        Services.AddScoped<Func<ILivePlayerConnection>>(sp => () => NewLiveConnection(sp));
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<Loc>();
 
@@ -51,4 +53,8 @@ public abstract class ClientTestBase : BunitContext
         CultureInfo.DefaultThreadCurrentUICulture = _uiCulture;
         base.Dispose(disposing);
     }
+
+    /// <summary>The live hub connection of the player page: real SignalR (no server, so it fails) unless a test fakes it.</summary>
+    protected virtual ILivePlayerConnection NewLiveConnection(IServiceProvider services) =>
+        new SignalRLivePlayerConnection(services.GetRequiredService<NavigationManager>());
 }
