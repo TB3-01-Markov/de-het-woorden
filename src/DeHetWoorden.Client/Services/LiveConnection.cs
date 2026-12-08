@@ -1,3 +1,4 @@
+using DeHetWoorden.Core.Contracts;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.SignalR.Client;
 
@@ -8,7 +9,7 @@ public static class LiveConnection
 {
     /// <summary>The SignalR connection to the live-game hub; it reconnects by itself after a short loss.</summary>
     public static HubConnection Create(NavigationManager nav) =>
-        new HubConnectionBuilder().WithUrl(nav.ToAbsoluteUri("hubs/live")).WithAutomaticReconnect().Build();
+        new HubConnectionBuilder().WithUrl(nav.ToAbsoluteUri(Protocol.LiveHubPath)).WithAutomaticReconnect().Build();
 }
 
 /// <summary>Redraws a page four times a second while <paramref name="running"/> is true, e.g. a question's countdown.</summary>

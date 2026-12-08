@@ -9,9 +9,6 @@ namespace DeHetWoorden.Api;
 /// </summary>
 public static class HostTokens
 {
-    /// <summary>Request header that carries the token.</summary>
-    public const string Header = "X-Host-Token";
-
     public static (string Token, string Hash) Create()
     {
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));

@@ -14,7 +14,7 @@ else
     <div class="tiles">
         @foreach (var (topic, count, learned) in _topics)
         {
-            <a class="tile" href="train/topic?filter=@Uri.EscapeDataString(topic)">
+            <a class="tile" href="@TrainingLinks.For(TrainingMode.Topic, topic)">
                 <strong>@Capitalize(topic)</strong>
                 <span>@L.Plural("common.words", count) · @L["topics.learned", learned]</span>
             </a>

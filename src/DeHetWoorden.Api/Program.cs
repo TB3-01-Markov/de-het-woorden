@@ -4,6 +4,7 @@ using DeHetWoorden.Api.Data;
 using DeHetWoorden.Api.Endpoints;
 using DeHetWoorden.Api.Live;
 using DeHetWoorden.Api.Words;
+using DeHetWoorden.Core.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,7 +63,7 @@ app.MapChallengeEndpoints();
 app.MapLiveEndpoints();
 app.MapProgressEndpoints();
 app.MapQrEndpoints();
-app.MapHub<LiveHub>("/hubs/live");
+app.MapHub<LiveHub>("/" + Protocol.LiveHubPath);
 
 app.MapFallbackToFile("index.html");
 

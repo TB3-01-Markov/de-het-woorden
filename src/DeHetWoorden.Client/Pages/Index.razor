@@ -7,18 +7,18 @@
 
 <StatusCard Score="Store.State.TotalScore" />
 
-<a class="btn primary huge" href="train/quick">@L.Plural("home.train20", SessionPlanner.DefaultSessionSize)</a>
+<a class="btn primary huge" href="@TrainingLinks.For(TrainingMode.Quick)">@L.Plural("home.train20", SessionPlanner.DefaultSessionSize)</a>
 
 <section>
     <h2>@L["home.more"]</h2>
     <div class="tiles">
         <a class="tile" href="topics"><strong>@L["home.topic"]</strong><span>@L["home.topic.sub"]</span></a>
         <a class="tile" href="rules"><strong>@L["home.rule"]</strong><span>@L["home.rule.sub"]</span></a>
-        <a class="tile" href="train/blitz"><strong>@L["home.blitz"]</strong><span>@L.Plural("home.blitz.sub", SessionPlanner.BlitzSeconds)</span></a>
-        <a class="tile @(_mistakes == 0 ? "disabled" : "")" href="@(_mistakes == 0 ? null : "train/mistakes")">
+        <a class="tile" href="@TrainingLinks.For(TrainingMode.Blitz)"><strong>@L["home.blitz"]</strong><span>@L.Plural("home.blitz.sub", SessionPlanner.BlitzSeconds)</span></a>
+        <a class="tile @(_mistakes == 0 ? "disabled" : "")" href="@(_mistakes == 0 ? null : TrainingLinks.For(TrainingMode.Mistakes))">
             <strong>@L["home.mistakes"]</strong><span>@(_mistakes == 0 ? L["home.mistakes.none"] : L.Plural("common.words", _mistakes))</span>
         </a>
-        <a class="tile" href="train/sentences"><strong>@L["home.sentence"]</strong><span>@L["home.sentence.sub"]</span></a>
+        <a class="tile" href="@TrainingLinks.For(TrainingMode.Sentences)"><strong>@L["home.sentence"]</strong><span>@L["home.sentence.sub"]</span></a>
         <a class="tile" href="stats"><strong>@L["home.stats"]</strong><span>@L.Plural("home.learned", Store.State.LearnedCount())</span></a>
     </div>
 </section>

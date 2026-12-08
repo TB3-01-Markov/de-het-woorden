@@ -21,8 +21,8 @@ public class CompetitionRewardsTests : ClientTestBase
             CultureInfo.CurrentCulture = new CultureInfo(culture);
             var time = new DateTime(2026, 12, 8, 14, 5, 0);
 
-            Assert.Equal("c:ABC-123:202612081405", CompetitionRewards.ChallengeKey("ABC-123", time));
-            Assert.Equal("l:ABC-123:20261208", CompetitionRewards.LiveKey("ABC-123", time));
+            Assert.Equal("c:ABC-123:202612081405", RoomKeys.ChallengeReward("ABC-123", time));
+            Assert.Equal("l:ABC-123:20261208", RoomKeys.LiveReward("ABC-123", time));
         }
         finally
         {

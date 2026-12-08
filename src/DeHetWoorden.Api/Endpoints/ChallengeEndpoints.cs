@@ -32,7 +32,7 @@ public static class ChallengeEndpoints
 
         group.MapDelete("/{code}/participants/{publicId:guid}", async (string code, Guid publicId, HttpRequest request, ChallengeService challenges) =>
         {
-            var removed = await challenges.RemoveAsync(code, publicId, request.Headers[HostTokens.Header]);
+            var removed = await challenges.RemoveAsync(code, publicId, request.Headers[Protocol.HostTokenHeader]);
             return removed.Error is not null ? removed.ToHttp()
                 : removed.Value ? Results.NoContent()
                 : Results.NotFound();

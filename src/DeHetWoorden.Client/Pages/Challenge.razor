@@ -116,7 +116,7 @@ else
 
         _info = info.Value;
         _hostToken = await Api.ChallengeHostTokenAsync(Code);
-        _membership = await Api.MembershipAsync(Code);
+        _membership = await Api.MembershipAsync(RoomKeys.ChallengeMembership(Code));
         if (_membership is null)
         {
             _phase = _info!.IsExpired ? Phase.Done : Phase.Join;
@@ -158,7 +158,7 @@ else
 
         var joined = result.Value!;
         _membership = new RoomMembership(joined.ParticipantId, joined.PublicId, joined.Nickname);
-        await Api.SaveMembershipAsync(Code, _membership);
+        await Api.SaveMembershipAsync(RoomKeys.ChallengeMembership(Code), _membership);
         await Store.SetNicknameAsync(joined.Nickname);
         _score = joined.Score;
         await ContinueAsync();
@@ -221,7 +221,7 @@ else
         if (mine is null) return;
 
         var won = _info.IsExpired && mine.Rank == 1 && mine.Score > 0;
-        _reward = await Rewards.GiveAsync(CompetitionRewards.ChallengeKey(Code, _info.ExpiresAt), mine, won);
+        _reward = await Rewards.GiveAsync(RoomKeys.ChallengeReward(Code, _info.ExpiresAt), mine, won);
     }
 
     private async Task RefreshAsync()

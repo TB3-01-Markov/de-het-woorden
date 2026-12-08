@@ -24,7 +24,7 @@
         }
         @if (_examples.Count > 0)
         {
-            <a class="btn primary huge" href="train/rule?filter=@Uri.EscapeDataString(_selected.Tag)">@L["rules.practise", L.Plural("common.words", _examples.Count)]</a>
+            <a class="btn primary huge" href="@TrainingLinks.For(TrainingMode.Rule, _selected.Tag)">@L["rules.practise", L.Plural("common.words", _examples.Count)]</a>
         }
         else
         {

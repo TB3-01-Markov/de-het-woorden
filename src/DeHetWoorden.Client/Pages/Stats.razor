@@ -46,7 +46,7 @@ else
             <li><strong class="@word.Article.ToString().ToLowerInvariant()">@word.Article.ToString().ToLowerInvariant()</strong> @word.Text <span class="muted">— @L["stats.timesWrong", mistakes]</span></li>
         }
     </ol>
-    <a class="btn" href="train/mistakes">@L["stats.practise"]</a>
+    <a class="btn" href="@TrainingLinks.For(TrainingMode.Mistakes)">@L["stats.practise"]</a>
 }
 
 @code {

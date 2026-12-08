@@ -30,7 +30,7 @@
         <button class="btn primary" @onclick="OnRestart">@L["train.again"]</button>
         @if (Summary.Mistakes.Count > 0 && Mode != TrainingMode.Mistakes)
         {
-            <a class="btn" href="train/mistakes">@L["train.practiseMistakes"]</a>
+            <a class="btn" href="@TrainingLinks.For(TrainingMode.Mistakes)">@L["train.practiseMistakes"]</a>
         }
         <a class="btn" href="">@L["common.home"]</a>
     </div>

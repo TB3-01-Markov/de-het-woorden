@@ -109,7 +109,7 @@
     private string? _fatal;
     private bool _busy;
 
-    private string MembershipKey => "live:" + Code;
+    private string MembershipKey => RoomKeys.LiveMembership(Code);
 
     protected override async Task OnInitializedAsync()
     {
@@ -211,7 +211,7 @@
         var mine = final.FirstOrDefault(e => e.PublicId == _publicId);
         if (mine is not null)
         {
-            _reward = await Rewards.GiveAsync(CompetitionRewards.LiveKey(Code, DateTime.Now), mine, won: mine.Rank == 1 && mine.Score > 0);
+            _reward = await Rewards.GiveAsync(RoomKeys.LiveReward(Code, DateTime.Now), mine, won: mine.Rank == 1 && mine.Score > 0);
         }
 
         StateHasChanged();
