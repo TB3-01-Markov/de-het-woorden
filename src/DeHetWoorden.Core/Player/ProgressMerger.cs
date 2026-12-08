@@ -18,10 +18,12 @@ public static class ProgressMerger
             UpdatedAt = server.UpdatedAt > local.UpdatedAt ? server.UpdatedAt : local.UpdatedAt,
         };
 
-        foreach (var key in server.Words.Keys.Union(local.Words.Keys, StringComparer.OrdinalIgnoreCase))
+        var serverWords = IgnoringCase(server.Words);
+        var localWords = IgnoringCase(local.Words);
+        foreach (var key in serverWords.Keys.Union(localWords.Keys, StringComparer.OrdinalIgnoreCase))
         {
-            server.Words.TryGetValue(key, out var a);
-            local.Words.TryGetValue(key, out var b);
+            serverWords.TryGetValue(key, out var a);
+            localWords.TryGetValue(key, out var b);
             merged.Words[key] = Latest(a, b).Clone();
         }
 
@@ -32,6 +34,21 @@ public static class ProgressMerger
 
         merged.Stats = MergeStats(server.Stats, local.Stats);
         return merged;
+    }
+
+    /// <summary>
+    /// A copy read from JSON (on the server: both of them) has lost its case-insensitive comparer,
+    /// so "Fiets" and "fiets" would not find each other. Look keys up ignoring case anyway.
+    /// </summary>
+    private static Dictionary<string, T> IgnoringCase<T>(Dictionary<string, T> source)
+    {
+        var result = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, value) in source)
+        {
+            result[key] = value;
+        }
+
+        return result;
     }
 
     private static WordProgress Latest(WordProgress? a, WordProgress? b)
@@ -58,9 +75,11 @@ public static class ProgressMerger
             ChallengeWins = Math.Max(a.ChallengeWins, b.ChallengeWins),
         };
 
-        foreach (var tag in a.CorrectByRule.Keys.Union(b.CorrectByRule.Keys, StringComparer.OrdinalIgnoreCase))
+        var rulesA = IgnoringCase(a.CorrectByRule);
+        var rulesB = IgnoringCase(b.CorrectByRule);
+        foreach (var tag in rulesA.Keys.Union(rulesB.Keys, StringComparer.OrdinalIgnoreCase))
         {
-            stats.CorrectByRule[tag] = Math.Max(a.CorrectByRule.GetValueOrDefault(tag), b.CorrectByRule.GetValueOrDefault(tag));
+            stats.CorrectByRule[tag] = Math.Max(rulesA.GetValueOrDefault(tag), rulesB.GetValueOrDefault(tag));
         }
 
         foreach (var day in a.Daily.Keys.Union(b.Daily.Keys))
