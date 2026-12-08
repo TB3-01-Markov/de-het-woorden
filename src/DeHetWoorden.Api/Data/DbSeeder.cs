@@ -11,6 +11,10 @@ public static class DbSeeder
         await ThrowIfCreatedWithoutMigrationsAsync(db);
         await db.Database.MigrateAsync();
 
+        // Write-ahead logging: readers and the one writer no longer block each other, so a class answering
+        // at the same time gets no "database is locked" errors. The mode is stored in the database file.
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+
         if (await db.Words.AnyAsync())
         {
             return;

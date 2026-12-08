@@ -24,6 +24,19 @@ public class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Database_UsesWriteAheadLogging()
+    {
+        // WAL lets readers and the writer work at the same time. Without it, a class of 200 players
+        // in one challenge gets "database is locked" errors (see ChallengeLoadTests).
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var mode = await db.Database.SqlQueryRaw<string>("SELECT journal_mode AS \"Value\" FROM pragma_journal_mode").SingleAsync();
+
+        Assert.Equal("wal", mode);
+    }
+
+    [Fact]
     public async Task ExistingStarterWords_GetTheTranslationsOfLaterAddedLanguages()
     {
         var path = Path.Combine(Path.GetTempPath(), $"dhw-de-{Guid.NewGuid():N}.db");

@@ -84,6 +84,12 @@ dotnet ef migrations add <Name> --project src/DeHetWoorden.Api --output-dir Data
 A database created by an older version (before migrations) is not upgraded: the app stops with a
 message asking to delete the file, and a new one is created on the next start.
 
+The database runs in WAL mode (write-ahead logging), so it is three files: `dehetwoorden.db`,
+`dehetwoorden.db-wal` and `dehetwoorden.db-shm`. Keep them together on a local disk — WAL does not work
+on a network share. To copy the database, either stop the app and copy all three files, or make a
+consistent copy while it runs: `sqlite3 dehetwoorden.db ".backup copy.db"`. Copying only the `.db` file
+of a running app can lose the latest answers.
+
 ### Load test
 
 `ChallengeLoadTests` plays one challenge with 200 players at the same time (10 words each, 0.5–1.5 s
