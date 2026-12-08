@@ -16,7 +16,6 @@ namespace DeHetWoorden.Api.Challenges;
 public sealed class ChallengeService(AppDbContext db, WordPicker wordPicker, TimeProvider clock)
 {
     public const int MaxParticipants = 200;
-    public static readonly IReadOnlyList<int> DurationsInHours = [1, 24, 168];
     private const int SqliteUniqueConstraint = 2067; // SQLITE_CONSTRAINT_UNIQUE
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
@@ -25,12 +24,12 @@ public sealed class ChallengeService(AppDbContext db, WordPicker wordPicker, Tim
     {
         if (!CompetitionSettings.WordCounts.Contains(request.WordCount))
         {
-            return new ApiError(ErrorCodes.InvalidSettings, "Word count must be 10, 20 or 30.");
+            return new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.WordCountRule);
         }
 
-        if (!DurationsInHours.Contains(request.DurationHours))
+        if (!CompetitionSettings.DurationsInHours.Contains(request.DurationHours))
         {
-            return new ApiError(ErrorCodes.InvalidSettings, "Duration must be 1, 24 or 168 hours.");
+            return new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.DurationRule);
         }
 
         var words = await wordPicker.PickAsync(request.Topic, request.WordCount);

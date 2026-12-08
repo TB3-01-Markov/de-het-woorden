@@ -27,9 +27,9 @@
 
     <span class="label">@L["form.openFor"]</span>
     <div class="segmented">
-        @foreach (var (hours, label) in new[] { (1, L["form.1h"]), (24, L["form.24h"]), (168, L["form.7d"]) })
+        @foreach (var hours in CompetitionSettings.DurationsInHours)
         {
-            <button type="button" class="@(_hours == hours ? "active" : "")" @onclick="() => _hours = hours">@label</button>
+            <button type="button" class="@(_hours == hours ? "active" : "")" @onclick="() => _hours = hours">@DurationLabel(hours)</button>
         }
     </div>
 
@@ -42,6 +42,14 @@
     private string _topic = "";
     private int _count = 20;
     private int _hours = 24;
+
+    private string DurationLabel(int hours) => hours switch
+    {
+        1 => L["form.1h"],
+        24 => L["form.24h"],
+        168 => L["form.7d"],
+        _ => hours.ToString(System.Globalization.CultureInfo.CurrentCulture), // a new duration needs its own label
+    };
     private string? _error;
     private bool _busy;
 

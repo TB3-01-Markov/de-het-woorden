@@ -41,5 +41,5 @@
     private int _mistakes;
 
     protected override void OnInitialized() =>
-        _mistakes = Store.State.Words.Values.Count(p => p.WasEverMissed && !p.IsLearned);
+        _mistakes = Store.State.OpenMistakeCount();
 }

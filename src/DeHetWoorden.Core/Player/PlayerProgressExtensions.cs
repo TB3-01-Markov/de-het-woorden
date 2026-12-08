@@ -1,5 +1,6 @@
 using System.Globalization;
 using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Progress;
 using DeHetWoorden.Core.Scoring;
 using DeHetWoorden.Core.Words;
 
@@ -16,11 +17,8 @@ public static class PlayerProgressExtensions
         Status? levelUp = null;
         if (player.Stats.ScoredRooms.Add(roomCode))
         {
-            var before = StatusLevels.For(player.TotalScore);
-            player.TotalScore += points;
+            levelUp = player.AddScore(points);
             added = points;
-            var after = StatusLevels.For(player.TotalScore);
-            levelUp = after.Level > before.Level ? after : null;
         }
 
         var counted = won && player.Stats.WonRooms.Add(roomCode);
@@ -33,7 +31,19 @@ public static class PlayerProgressExtensions
         return new CompetitionReward(added, levelUp, counted, Medals.Evaluate(player));
     }
 
+    /// <summary>Adds points to the total score and returns the new status when the player reached one.</summary>
+    public static Status? AddScore(this PlayerState player, int points)
+    {
+        var before = StatusLevels.For(player.TotalScore);
+        player.TotalScore += points;
+        var after = StatusLevels.For(player.TotalScore);
+        return after.Level > before.Level ? after : null;
+    }
+
     public static int LearnedCount(this PlayerState player) => player.Words.Values.Count(p => p.IsLearned);
+
+    /// <summary>Words the player still has to fix (see <see cref="WordProgress.IsOpenMistake"/>).</summary>
+    public static int OpenMistakeCount(this PlayerState player) => player.Words.Values.Count(p => p.IsOpenMistake);
 
     /// <summary>Accuracy over the last <paramref name="days"/> days, or null without answers.</summary>
     public static double? Accuracy(this PlayerState player, DateOnly today, int days)

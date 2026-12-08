@@ -118,7 +118,7 @@ public sealed class TrainingSession
             _mistakes.Add(word);
         }
 
-        var levelUp = AddScore(points + dailyBonus);
+        var levelUp = _player.AddScore(points + dailyBonus);
         Points += points + dailyBonus;
         _player.UpdatedAt = now;
         Index++;
@@ -158,13 +158,5 @@ public sealed class TrainingSession
             Mode, answered, Correct, Points, BestStreak,
             _mistakes.DistinctBy(w => w.Text).ToList(), perfect, newBlitzRecord, Medals.Evaluate(_player));
         return _summary;
-    }
-
-    private Status? AddScore(int points)
-    {
-        var before = StatusLevels.For(_player.TotalScore);
-        _player.TotalScore += points;
-        var after = StatusLevels.For(_player.TotalScore);
-        return after.Level > before.Level ? after : null;
     }
 }

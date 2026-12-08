@@ -41,6 +41,9 @@ public sealed class WordProgress
     [JsonIgnore]
     public bool IsLearned => Box == MaxBox;
 
+    /// <summary>A mistake still to fix: answered wrong at least once and not learned yet ("Practise mistakes").</summary>
+    public bool IsOpenMistake => WasEverMissed && !IsLearned;
+
     public bool IsDue(DateTime now) => now >= NextReviewAt;
 
     public void RecordAnswer(bool correct, DateTime now)

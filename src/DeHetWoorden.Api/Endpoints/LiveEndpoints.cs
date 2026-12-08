@@ -13,9 +13,9 @@ public static class LiveEndpoints
         app.MapPost("/api/live", async (CreateLiveRequest request, WordPicker wordPicker, LiveGameService games) =>
         {
             if (!CompetitionSettings.WordCounts.Contains(request.WordCount))
-                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Word count must be 10, 20 or 30."));
-            if (request.SecondsPerWord is < 5 or > 30)
-                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Time per word must be 5–30 seconds."));
+                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.WordCountRule));
+            if (!CompetitionSettings.IsValidSecondsPerWord(request.SecondsPerWord))
+                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.SecondsPerWordRule));
 
             var words = await wordPicker.PickAsync(request.Topic, request.WordCount);
             if (words.Count == 0)

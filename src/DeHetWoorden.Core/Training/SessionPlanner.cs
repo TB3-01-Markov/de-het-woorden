@@ -51,8 +51,7 @@ public static class SessionPlanner
     {
         TrainingMode.Topic => words.Where(w => string.Equals(w.Topic, filter, StringComparison.OrdinalIgnoreCase)),
         TrainingMode.Rule => words.Where(w => string.Equals(w.RuleTag, filter, StringComparison.OrdinalIgnoreCase)),
-        TrainingMode.Mistakes => words.Where(w =>
-            player.Words.TryGetValue(w.Text, out var p) && p.WasEverMissed && !p.IsLearned),
+        TrainingMode.Mistakes => words.Where(w => player.Words.TryGetValue(w.Text, out var p) && p.IsOpenMistake),
         _ => words
     };
 

@@ -51,7 +51,7 @@ public sealed class LiveGame
         Code = code;
         HostTokenHash = hostTokenHash;
         Words = words;
-        SecondsPerWord = Math.Clamp(secondsPerWord, 3, 60);
+        SecondsPerWord = Math.Clamp(secondsPerWord, CompetitionSettings.MinSecondsPerWord, CompetitionSettings.MaxSecondsPerWord);
     }
 
     public string Code { get; }

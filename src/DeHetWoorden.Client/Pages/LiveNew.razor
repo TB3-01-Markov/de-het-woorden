@@ -27,7 +27,7 @@
 
     <span class="label">@L["form.timePerWord"]</span>
     <div class="segmented">
-        @foreach (var s in new[] { 5, 10, 15, 20 })
+        @foreach (var s in CompetitionSettings.SecondsPerWordChoices)
         {
             <button type="button" class="@(_seconds == s ? "active" : "")" @onclick="() => _seconds = s">@L["common.seconds", s]</button>
         }
