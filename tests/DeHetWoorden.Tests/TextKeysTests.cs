@@ -12,8 +12,7 @@ namespace DeHetWoorden.Tests;
 /// </summary>
 public partial class TextKeysTests
 {
-    // Columns of Texts.All, in the order of Loc.Languages.
-    private static readonly string[] Columns = ["en", "nl", "fr", "de", "es", "ru", "uk", "ar", "zh"];
+    private static readonly string[] Columns = Loc.Languages.Select(l => l.Code).ToArray();
 
     [Fact]
     public void EveryKeyUsedInTheCode_HasATranslation()
@@ -48,13 +47,12 @@ public partial class TextKeysTests
     public void EveryLanguageColumn_IsWrittenInItsOwnScript()
     {
         var problems = new List<string>();
-        foreach (var (key, values) in Texts.All)
+        foreach (var (key, texts) in Texts.All)
         {
-            var english = Plain(values[0]);
-            for (var i = 0; i < Columns.Length; i++)
+            var english = Plain(texts.En);
+            foreach (var language in Columns)
             {
-                var language = Columns[i];
-                var text = Plain(values[i]);
+                var text = Plain(texts.For(language));
                 var problem = language switch
                 {
                     "ru" when Ukrainian().IsMatch(text) => "Ukrainian letters in the Russian column",
@@ -71,6 +69,14 @@ public partial class TextKeysTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void EveryInterfaceLanguage_HasItsTexts()
+    {
+        var anyText = Texts.All.Values.First();
+
+        Assert.All(Loc.Languages, l => Assert.False(string.IsNullOrEmpty(anyText.For(l.Code)), l.Code));
     }
 
     /// <summary>Keys put together in code from lists in Core: error codes, rules, medals, medal tiers.</summary>

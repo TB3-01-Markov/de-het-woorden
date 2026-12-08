@@ -166,7 +166,7 @@ public sealed class Loc(IJSRuntime js)
 
     public string TierName(int tier) => tier is >= 1 and <= 3 ? this["tier." + tier] : "";
 
-    private string Raw(string key) => Texts.All.TryGetValue(key, out var values) ? values[_index] : key;
+    private string Raw(string key) => Texts.All.TryGetValue(key, out var text) ? text.For(Language) : key;
 
     private static string Format(string text, object?[] args) =>
         args.Length == 0 ? text : string.Format(CultureInfo.CurrentCulture, text, args);

@@ -8,7 +8,10 @@ namespace DeHetWoorden.Tests;
 
 public partial class LocalizationTests
 {
-    private static readonly string[] Languages = ["en", "nl", "fr", "de", "es", "ru", "uk", "ar", "zh"];
+    private static readonly string[] Languages = Loc.Languages.Select(l => l.Code).ToArray();
+
+    /// <summary>The texts of a key in the order of <see cref="Languages"/>.</summary>
+    private static string[] ValuesOf(string key) => Languages.Select(Texts.All[key].For).ToArray();
 
     public static TheoryData<string> Keys()
     {
@@ -21,9 +24,8 @@ public partial class LocalizationTests
     [MemberData(nameof(Keys))]
     public void EveryText_HasAllLanguages_WithTheSamePlaceholders(string key)
     {
-        var values = Texts.All[key];
+        var values = ValuesOf(key);
 
-        Assert.Equal(Languages.Length, values.Length);
         Assert.All(values, v => Assert.False(string.IsNullOrWhiteSpace(v), $"{key} has an empty translation"));
 
         var expected = Placeholders(values[0]);
@@ -37,7 +39,7 @@ public partial class LocalizationTests
     [MemberData(nameof(Keys))]
     public void PluralTexts_HaveTheRightNumberOfForms(string key)
     {
-        var values = Texts.All[key];
+        var values = ValuesOf(key);
         if (!values[0].Contains('|')) return;
 
         for (var i = 0; i < values.Length; i++)
