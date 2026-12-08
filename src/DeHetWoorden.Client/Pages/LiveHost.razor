@@ -1,6 +1,5 @@
 @page "/live/host/{Code}"
 @implements IAsyncDisposable
-@using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
 @inject CompetitionApi Api
 @inject NavigationManager Nav
@@ -117,9 +116,9 @@
             await _hub.StartAsync();
             await JoinAsync();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            _error = ex is HubException ? L.ErrorCode(HubErrorCode(ex)) : L["live.connectFailed"];
+            _error = L["live.connectFailed"];
         }
 
         _ticker = new CountdownTicker(() => _question is not null && _reveal is null, () => InvokeAsync(StateHasChanged));
@@ -127,7 +126,14 @@
 
     private async Task JoinAsync()
     {
-        var state = await _hub!.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, Code, _token);
+        var joined = await _hub!.InvokeAsync<LiveHostResult>(LiveHubMethods.HostJoin, Code, _token);
+        if (!joined.Ok)
+        {
+            Update(() => _error = L.Error(joined.Error));
+            return;
+        }
+
+        var state = joined.State!;
         Update(() =>
         {
             _state = state;
@@ -142,21 +148,19 @@
     {
         _starting = true;
         _startError = null;
-        try
+        var started = await _hub!.InvokeAsync<LiveHostResult>(LiveHubMethods.HostStart, Code, _token);
+        if (!started.Ok)
         {
-            await _hub!.InvokeAsync(LiveHubMethods.Start, Code, _token);
-        }
-        catch (HubException ex)
-        {
-            _startError = L.ErrorCode(HubErrorCode(ex));
+            _startError = L.Error(started.Error);
             _starting = false;
         }
     }
 
-    /// <summary>The hub sends an error code as the message; the client sees "…HubException: code".</summary>
-    private static string HubErrorCode(Exception ex) => ex.Message.Split(": ").Last().Trim();
-
-    private Task KickAsync(Guid publicId) => _hub!.InvokeAsync(LiveHubMethods.Kick, Code, _token, publicId);
+    private async Task KickAsync(Guid publicId)
+    {
+        var kicked = await _hub!.InvokeAsync<LiveHostResult>(LiveHubMethods.HostKick, Code, _token, publicId);
+        if (!kicked.Ok) _startError = L.Error(kicked.Error);
+    }
 
     private void Update(Action change)
     {

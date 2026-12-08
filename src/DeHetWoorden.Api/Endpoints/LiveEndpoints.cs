@@ -7,30 +7,29 @@ namespace DeHetWoorden.Api.Endpoints;
 
 public static class LiveEndpoints
 {
-
     public static void MapLiveEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/live", async (CreateLiveRequest request, WordPicker wordPicker, LiveGameService games) =>
         {
             if (!CompetitionSettings.WordCounts.Contains(request.WordCount))
-                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.WordCountRule));
+                return HttpOutcomes.Error(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.WordCountRule));
             if (!CompetitionSettings.IsValidSecondsPerWord(request.SecondsPerWord))
-                return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.SecondsPerWordRule));
+                return HttpOutcomes.Error(new ApiError(ErrorCodes.InvalidSettings, CompetitionSettings.SecondsPerWordRule));
 
             var words = await wordPicker.PickAsync(request.Topic, request.WordCount);
             if (words.Count == 0)
-                return Results.BadRequest(ApiError.For(ErrorCodes.NoWords));
+                return HttpOutcomes.Error(ApiError.For(ErrorCodes.NoWords));
 
             var created = games.Create(words, request.SecondsPerWord);
             return created is null
-                ? Results.Json(ApiError.For(ErrorCodes.TooManyGames), statusCode: StatusCodes.Status503ServiceUnavailable)
+                ? HttpOutcomes.Error(ApiError.For(ErrorCodes.TooManyGames))
                 : Results.Ok(created);
         }).RequireRateLimiting(RateLimitSetup.CreateRoom);
 
         app.MapGet("/api/live/{code}", (string code, LiveGameService games) =>
         {
             var game = games.Find(code);
-            if (game is null) return Results.NotFound(ApiError.For(ErrorCodes.GameNotFound));
+            if (game is null) return HttpOutcomes.Error(ApiError.For(ErrorCodes.GameNotFound));
             lock (game) return Results.Ok(new { game.Code, Phase = game.Phase.ToString(), Players = game.Players.Count, WordCount = game.Words.Count });
         });
     }

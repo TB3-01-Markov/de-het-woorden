@@ -45,9 +45,12 @@ public sealed partial class LiveGameService(
 
     public LiveGame? Find(string code) => _games.GetValueOrDefault(RoomCodes.Normalize(code));
 
-    public LiveState JoinAsHost(string connectionId, string code, string hostToken)
+    public Outcome<LiveState> JoinAsHost(string connectionId, string code, string hostToken)
     {
-        var game = RequireHost(code, hostToken);
+        var host = RequireHost(code, hostToken);
+        if (host.Error is { } error) return error;
+
+        var game = host.Value!;
         _connections[connectionId] = (game.Code, null);
         lock (game) return game.Snapshot(Now);
     }
@@ -70,18 +73,22 @@ public sealed partial class LiveGameService(
         return result;
     }
 
-    public async Task StartAsync(string code, string hostToken)
+    public async Task<Outcome<bool>> StartAsync(string code, string hostToken)
     {
-        var game = RequireHost(code, hostToken);
+        var host = RequireHost(code, hostToken);
+        if (host.Error is { } error) return error;
+
+        var game = host.Value!;
         lock (game)
         {
-            if (game.Phase != LivePhase.Lobby) throw new HubException(ErrorCodes.GameStarted);
-            if (game.Players.Count == 0) throw new HubException(ErrorCodes.NoPlayers);
+            if (game.Phase != LivePhase.Lobby) return ApiError.For(ErrorCodes.GameStarted);
+            if (game.Players.Count == 0) return ApiError.For(ErrorCodes.NoPlayers);
             game.Start(Now);
         }
 
         await BroadcastQuestionAsync(game);
         _ = Task.Run(() => RunAsync(game, lifetime.ApplicationStopping));
+        return true;
     }
 
     public async Task<bool> SubmitAsync(string connectionId, string code, Article article)
@@ -111,9 +118,12 @@ public sealed partial class LiveGameService(
         return accepted;
     }
 
-    public async Task KickAsync(string code, string hostToken, Guid publicId)
+    public async Task<Outcome<bool>> KickAsync(string code, string hostToken, Guid publicId)
     {
-        var game = RequireHost(code, hostToken);
+        var host = RequireHost(code, hostToken);
+        if (host.Error is { } error) return error;
+
+        var game = host.Value!;
         LiveParticipant? removed;
         LiveState state;
         lock (game)
@@ -122,7 +132,7 @@ public sealed partial class LiveGameService(
             state = game.Snapshot(Now);
         }
 
-        if (removed is null) return;
+        if (removed is null) return true; // already gone
 
         foreach (var (connectionId, _) in _connections.Where(x => x.Value.Code == game.Code && x.Value.PlayerId == removed.PlayerId).ToList())
         {
@@ -132,6 +142,7 @@ public sealed partial class LiveGameService(
         }
 
         await hub.Clients.Group(RoomGroup(game.Code)).State(state);
+        return true;
     }
 
     public async Task DisconnectedAsync(string connectionId)
@@ -227,15 +238,11 @@ public sealed partial class LiveGameService(
     private List<string> ConnectionsOf(string code, Guid playerId) =>
         _connections.Where(x => x.Value.Code == code && x.Value.PlayerId == playerId).Select(x => x.Key).ToList();
 
-    private LiveGame RequireHost(string code, string hostToken)
+    private Outcome<LiveGame> RequireHost(string code, string hostToken)
     {
-        var game = Find(code) ?? throw new HubException(ErrorCodes.GameNotFound);
-        if (!HostTokens.Matches(hostToken, game.HostTokenHash))
-        {
-            throw new HubException(ErrorCodes.HostOnly);
-        }
-
-        return game;
+        var game = Find(code);
+        if (game is null) return ApiError.For(ErrorCodes.GameNotFound);
+        return HostTokens.Matches(hostToken, game.HostTokenHash) ? game : ApiError.For(ErrorCodes.HostOnly);
     }
 
     private void RemoveOldGames()

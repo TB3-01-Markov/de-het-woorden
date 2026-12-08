@@ -46,7 +46,7 @@ public static class RateLimitSetup
 
         builder.Services.AddRateLimiter(limiter =>
         {
-            limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            limiter.RejectionStatusCode = HttpOutcomes.StatusFor(ErrorCodes.RateLimited);
             limiter.OnRejected = (context, token) => new ValueTask(context.HttpContext.Response.WriteAsJsonAsync(
                 ApiError.For(ErrorCodes.RateLimited), token));
 

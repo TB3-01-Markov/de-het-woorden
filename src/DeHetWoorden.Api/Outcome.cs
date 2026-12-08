@@ -1,6 +1,6 @@
 using DeHetWoorden.Core.Contracts;
 
-namespace DeHetWoorden.Api.Challenges;
+namespace DeHetWoorden.Api;
 
 /// <summary>
 /// What an operation produced: a value, or an error for the client (with a code from <see cref="ErrorCodes"/>).
@@ -17,7 +17,10 @@ public readonly record struct Outcome<T>(T? Value, ApiError? Error)
 public static class HttpOutcomes
 {
     public static IResult ToHttp<T>(this Outcome<T> outcome) =>
-        outcome.Error is { } error ? Results.Json(error, statusCode: StatusFor(error.Code)) : Results.Ok(outcome.Value);
+        outcome.Error is { } error ? Error(error) : Results.Ok(outcome.Value);
+
+    /// <summary>An error as JSON, with the status its code has in <see cref="StatusFor"/>.</summary>
+    public static IResult Error(ApiError error) => Results.Json(error, statusCode: StatusFor(error.Code));
 
     public static int StatusFor(string code) => code switch
     {

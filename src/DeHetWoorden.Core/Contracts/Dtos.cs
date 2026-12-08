@@ -66,6 +66,13 @@ public sealed record LiveState(
     LiveQuestion? Question,
     LiveReveal? Reveal,
     IReadOnlyList<LeaderboardEntry>? Final);
+/// <summary>Answer to an organizer's call on the live hub: Ok, or an error with its code. State is set after joining.</summary>
+public sealed record LiveHostResult(bool Ok, ApiError? Error, LiveState? State)
+{
+    public static LiveHostResult Fail(ApiError error) => new(false, error, null);
+    public static LiveHostResult Success(LiveState? state = null) => new(true, null, state);
+}
+
 public sealed record LiveJoinResult(bool Ok, ApiError? Error, string? Nickname, Guid? PublicId, LiveState? State)
 {
     public static LiveJoinResult Fail(string code, string? suggestion = null) => new(false, ApiError.For(code, suggestion), null, null, null);

@@ -82,4 +82,66 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.False(again.Ok);
     }
+
+    [Fact]
+    public async Task OrganizerCalls_ReturnErrorsAsResults()
+    {
+        var http = factory.CreateClient();
+        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(null, 10, 5)))
+            .Content.ReadFromJsonAsync<CreateLiveResponse>();
+        await using var host = Connect();
+        await using var player = Connect();
+        var kicked = new TaskCompletionSource();
+        player.On(LiveEvents.Kicked, () => kicked.TrySetResult());
+        await host.StartAsync();
+        await player.StartAsync();
+
+        var unknown = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostJoin, "NOPE-000", created!.HostToken);
+        var wrongToken = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostJoin, created.Code, "wrong-token");
+        var joined = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostJoin, created.Code, created.HostToken);
+        var empty = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostStart, created.Code, created.HostToken);
+
+        Assert.Equal(ErrorCodes.GameNotFound, unknown.Error?.Code);
+        Assert.Equal(ErrorCodes.HostOnly, wrongToken.Error?.Code);
+        Assert.True(joined.Ok);
+        Assert.Equal(created.Code, joined.State?.Code);
+        Assert.Equal(ErrorCodes.NoPlayers, empty.Error?.Code);
+
+        var playerId = Guid.NewGuid();
+        var join = await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, playerId, "Troll", 1);
+        var notHostKick = await player.InvokeAsync<LiveHostResult>(LiveHubMethods.HostKick, created.Code, "wrong-token", join.PublicId!.Value);
+        var kick = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostKick, created.Code, created.HostToken, join.PublicId!.Value);
+        await kicked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(ErrorCodes.HostOnly, notHostKick.Error?.Code);
+        Assert.True(kick.Ok);
+
+        await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, Guid.NewGuid(), "Anna", 1);
+        var started = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostStart, created.Code, created.HostToken);
+        var again = await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostStart, created.Code, created.HostToken);
+
+        Assert.True(started.Ok);
+        Assert.Equal(ErrorCodes.GameStarted, again.Error?.Code);
+    }
+
+    [Fact]
+    public async Task OldOrganizerCalls_StillReportTheCodeInTheExceptionText()
+    {
+        // Clients cached before 2026-12 call JoinAsHost / Start / Kick and read the code from the message.
+        var http = factory.CreateClient();
+        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(null, 10, 5)))
+            .Content.ReadFromJsonAsync<CreateLiveResponse>();
+        await using var host = Connect();
+        await host.StartAsync();
+
+        var join = await Assert.ThrowsAsync<HubException>(() => host.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, created!.Code, "wrong-token"));
+        var state = await host.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, created!.Code, created.HostToken);
+        var start = await Assert.ThrowsAsync<HubException>(() => host.InvokeAsync(LiveHubMethods.Start, created.Code, created.HostToken));
+        var kick = await Assert.ThrowsAsync<HubException>(() => host.InvokeAsync(LiveHubMethods.Kick, created.Code, "wrong-token", Guid.NewGuid()));
+
+        Assert.EndsWith(ErrorCodes.HostOnly, join.Message);
+        Assert.Equal(created.Code, state.Code);
+        Assert.EndsWith(ErrorCodes.NoPlayers, start.Message);
+        Assert.EndsWith(ErrorCodes.HostOnly, kick.Message);
+    }
 }
