@@ -23,4 +23,9 @@
     <ProjectReference Include="..\DeHetWoorden.Core\DeHetWoorden.Core.csproj" />
   </ItemGroup>
 
+  <!-- The date of a release build, shown on the About page ("Updated: …").
+       Release only, so local builds are not rebuilt every time just because the date changed. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
 </Project>

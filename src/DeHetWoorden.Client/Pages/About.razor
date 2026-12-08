@@ -1,0 +1,29 @@
+@page "/about"
+@using System.Globalization
+
+<PageTitle>@L["about.title"] — De of Het?</PageTitle>
+<h1>@L["about.title"]</h1>
+
+<p class="muted">@L["about.tagline"]</p>
+
+<div class="card about">
+    <h2>@L["about.author"]</h2>
+    @* The name is isolated inline: on an Arabic page the line still aligns right, the name stays in order. *@
+    <p class="about-name"><span class="ltr">Kostiantyn Markov</span></p>
+    <p>@L["about.claude"]</p>
+    <p><a class="ltr" href="@LinkedIn" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+</div>
+
+<div class="card about">
+    <h2>@L["about.data.title"]</h2>
+    <p>@L["about.data.text"]</p>
+</div>
+
+@if (BuildInfo.Date is { } date)
+{
+    <p class="small muted">@L["about.updated", date.ToString("d", CultureInfo.CurrentCulture)]</p>
+}
+
+@code {
+    private const string LinkedIn = "https://www.linkedin.com/in/markovcode/";
+}

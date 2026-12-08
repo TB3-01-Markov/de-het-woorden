@@ -269,3 +269,9 @@ details.card summary { cursor: pointer; font-weight: 700; }
    and the de/het buttons, so ← is still "de" and a sentence's full stop stays at its end.
    .ltr keeps counters like "3 / 10" in reading order. */
 .word, .prompt, .big-word, .answer-buttons, .dutch, .ltr { direction: ltr; unicode-bidi: isolate; }
+
+/* Author line under every page, and the About page. */
+.site-footer { max-width: 760px; margin: -2.5rem auto 0; padding: 0 1rem 1.5rem; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.site-footer a { color: inherit; }
+.about h2 { margin-top: 0; }
+.about-name { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.4rem; }
