@@ -28,6 +28,9 @@ public sealed partial class LiveGameService(
 
     public static string RoomGroup(string code) => "live:" + code.ToUpperInvariant();
 
+    /// <summary>Only the organizer's connections: events players do not show (the answer counter).</summary>
+    public static string HostGroup(string code) => "live-host:" + code.ToUpperInvariant();
+
     /// <returns>The new game, or null when the limit of games running at the same time is reached.</returns>
     public CreateLiveResponse? Create(IReadOnlyList<Word> words, int secondsPerWord)
     {
@@ -112,7 +115,7 @@ public sealed partial class LiveGameService(
 
         if (accepted)
         {
-            await hub.Clients.Group(RoomGroup(game.Code)).AnswerCount(count, total);
+            await hub.Clients.Group(HostGroup(game.Code)).AnswerCount(count, total); // only the organizer shows it
         }
 
         return accepted;

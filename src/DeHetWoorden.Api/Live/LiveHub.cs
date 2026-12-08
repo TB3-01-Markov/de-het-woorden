@@ -12,7 +12,9 @@ public sealed class LiveHub(LiveGameService games) : Hub<ILiveClient>, ILiveHub
         var joined = games.JoinAsHost(Context.ConnectionId, code, hostToken);
         if (joined.Error is { } error) return LiveHostResult.Fail(error);
 
+        // Old clients join through JoinAsHost, which comes here too, so they get the counter as well.
         await Groups.AddToGroupAsync(Context.ConnectionId, LiveGameService.RoomGroup(joined.Value!.Code));
+        await Groups.AddToGroupAsync(Context.ConnectionId, LiveGameService.HostGroup(joined.Value.Code));
         return LiveHostResult.Success(joined.Value);
     }
 

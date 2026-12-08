@@ -144,4 +144,41 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.EndsWith(ErrorCodes.NoPlayers, start.Message);
         Assert.EndsWith(ErrorCodes.HostOnly, kick.Message);
     }
+
+    [Theory]
+    [InlineData(LiveHubMethods.HostJoin)]
+    [InlineData(LiveHubMethods.JoinAsHost)] // an organizer with an older cached client
+    public async Task AnswerCount_GoesToTheOrganizerOnly(string hostJoin)
+    {
+        var http = factory.CreateClient();
+        var words = (await http.GetFromJsonAsync<List<WordDto>>("/api/words"))!.ToDictionary(w => w.Text, w => w.Article);
+        var created = await (await http.PostAsJsonAsync("/api/live", new CreateLiveRequest(null, 10, 30)))
+            .Content.ReadFromJsonAsync<CreateLiveResponse>();
+        await using var host = Connect();
+        await using var answering = Connect();
+        await using var waiting = Connect();
+        var hostCount = new TaskCompletionSource<int>();
+        var playerCounts = 0;
+        var question = new TaskCompletionSource<LiveQuestion>();
+        host.On<int, int>(LiveEvents.AnswerCount, (n, _) => hostCount.TrySetResult(n));
+        answering.On<int, int>(LiveEvents.AnswerCount, (_, _) => Interlocked.Increment(ref playerCounts));
+        waiting.On<int, int>(LiveEvents.AnswerCount, (_, _) => Interlocked.Increment(ref playerCounts));
+        answering.On<LiveQuestion?>(LiveEvents.Question, q => { if (q is not null) question.TrySetResult(q); });
+        await Task.WhenAll(host.StartAsync(), answering.StartAsync(), waiting.StartAsync());
+
+        if (hostJoin == LiveHubMethods.HostJoin)
+            Assert.True((await host.InvokeAsync<LiveHostResult>(hostJoin, created!.Code, created.HostToken)).Ok);
+        else
+            await host.InvokeAsync<LiveState>(hostJoin, created!.Code, created.HostToken);
+        await answering.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, Guid.NewGuid(), "Anna", 1);
+        await waiting.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, Guid.NewGuid(), "Bram", 1);
+        await host.InvokeAsync<LiveHostResult>(LiveHubMethods.HostStart, created.Code, created.HostToken);
+        var q = await question.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(await answering.InvokeAsync<bool>(LiveHubMethods.Submit, created.Code, words[q.Text]));
+
+        Assert.Equal(1, await hostCount.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        await Task.Delay(300); // a message to a player would have arrived by now
+        Assert.Equal(0, playerCounts);
+    }
 }
