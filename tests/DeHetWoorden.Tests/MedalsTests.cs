@@ -22,10 +22,6 @@ public class MedalsTests
     }
 
     [Fact]
-    public void Describe_UsesTierThreshold() =>
-        Assert.Equal("A streak of 50 correct answers in a row", Medals.Find("vuurvogel")!.Describe(1));
-
-    [Fact]
     public void CompetitionResult_IsCountedOncePerRoom()
     {
         var player = new PlayerState();

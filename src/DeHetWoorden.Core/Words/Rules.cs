@@ -20,9 +20,6 @@ public static class Rules
         new("persoon", "People", "Words for people are usually de: de man, de leraar.", Article.De, ["het kind", "het meisje"]),
     ];
 
-    /// <summary>Plurals always take de; shown as a general tip.</summary>
-    public const string PluralTip = "All plurals take de: het huis → de huizen.";
-
     public static RuleInfo? Find(string? tag) =>
         tag is null ? null : All.FirstOrDefault(r => string.Equals(r.Tag, tag, StringComparison.OrdinalIgnoreCase));
 }

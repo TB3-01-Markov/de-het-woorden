@@ -1,6 +1,6 @@
 @* A drawn medal. Tier 0 = locked (grey), 1 bronze, 2 silver, 3 gold. *@
 <svg class="medal-icon @(Tier == 0 ? "locked" : "")" viewBox="0 0 48 56" width="@Size" height="@(Size * 56 / 48)" role="img"
-     aria-label="@(Achievement?.Name ?? "Medal") @Medals.TierNames[Math.Clamp(Tier, 0, 3)]">
+     aria-label="@Label">
     <path d="M12 0 H21 L27 20 H18 Z" fill="@RibbonA" />
     <path d="M36 0 H27 L21 20 H30 Z" fill="@RibbonB" />
     <circle cx="24" cy="36" r="17" fill="@Dark" />
@@ -54,6 +54,11 @@
     [Parameter] public int Tier { get; set; }
     [Parameter] public bool Hidden { get; set; }
     [Parameter] public int Size { get; set; } = 56;
+
+    /// <summary>What a screen reader says, in the interface language; a hidden medal keeps its secret.</summary>
+    private string Label => Hidden || Achievement is null
+        ? L["medals.hidden"]
+        : Tier is >= 1 and <= 3 ? $"{Achievement.Name}, {L.TierName(Tier)}" : Achievement.Name;
 
     private string Dark => Tier switch { 1 => "#a85f24", 2 => "#8d969e", 3 => "#c99a06", _ => "#b8bec5" };
     private string Light => Tier switch { 1 => "#e8a36a", 2 => "#e3e7eb", 3 => "#ffd84d", _ => "#e6e9ec" };
