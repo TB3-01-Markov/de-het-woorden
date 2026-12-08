@@ -1,4 +1,5 @@
 using DeHetWoorden.Api.Data;
+using DeHetWoorden.Core.Contracts;
 using Microsoft.AspNetCore.Identity;
 
 namespace DeHetWoorden.Api;
@@ -23,7 +24,7 @@ public static class AuthSetup
         builder.Services.AddIdentityCore<IdentityUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.Password.RequiredLength = 8;
+                options.Password.RequiredLength = AccountRules.MinPasswordLength;
                 options.Password.RequireNonAlphanumeric = false;
                 options.Password.RequireUppercase = false;
             })

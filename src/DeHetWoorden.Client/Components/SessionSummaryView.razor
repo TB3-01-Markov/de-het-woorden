@@ -9,7 +9,7 @@
     </div>
     @if (Summary.NewBlitzRecord)
     {
-        <p class="success">@L["train.blitzRecord", Summary.Correct]</p>
+        <p class="success">@L["train.blitzRecord", Summary.Correct, L.BlitzTime]</p>
     }
     else if (Mode == TrainingMode.Blitz)
     {

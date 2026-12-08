@@ -9,15 +9,15 @@
 
 <div class="stat-grid">
     <div><strong class="ltr">@_state.LearnedCount() / @_wordCount</strong><span>@L["stats.learned"]</span></div>
-    <div><strong>@(_accuracy is null ? "–" : _accuracy.Value.ToString("P0"))</strong><span>@L["stats.accuracy7"]</span></div>
+    <div><strong>@(_accuracy is null ? "–" : _accuracy.Value.ToString("P0"))</strong><span>@L.Plural("stats.accuracy7", WeekDays)</span></div>
     <div><strong>@_state.Stats.CurrentDayStreak</strong><span>@L["stats.dayStreak", _state.Stats.BestDayStreak]</span></div>
     <div><strong>@_state.Stats.BestStreak</strong><span>@L["train.bestStreak"]</span></div>
-    <div><strong>@_state.Stats.BestBlitz</strong><span>@L["stats.bestBlitz"]</span></div>
+    <div><strong>@_state.Stats.BestBlitz</strong><span>@L["stats.bestBlitz", SessionPlanner.BlitzSeconds]</span></div>
     <div><strong class="ltr">@_state.Medals.Count / @Medals.All.Count</strong><span>@L["stats.medals"]</span></div>
 </div>
 
-<h2>@L["stats.week"]</h2>
-<div class="week-chart" role="img" aria-label="@L["stats.week"]">
+<h2>@L.Plural("stats.week", WeekDays)</h2>
+<div class="week-chart" role="img" aria-label="@L.Plural("stats.week", WeekDays)">
     @foreach (var (label, tally) in _week)
     {
         var height = _maxDay == 0 ? 0 : tally.Total * 100 / _maxDay;
@@ -50,6 +50,8 @@ else
 }
 
 @code {
+    private const int WeekDays = 7; // the accuracy and the chart cover the last week
+
     private PlayerState _state = null!;
     private int _wordCount;
     private double? _accuracy;
@@ -63,8 +65,8 @@ else
         var words = await Words.GetAsync();
         _wordCount = words.Count;
         var today = DateOnly.FromDateTime(DateTime.Now);
-        _accuracy = _state.Accuracy(today, 7);
-        _week = Enumerable.Range(0, 7).Reverse()
+        _accuracy = _state.Accuracy(today, WeekDays);
+        _week = Enumerable.Range(0, WeekDays).Reverse()
             .Select(i => today.AddDays(-i))
             .Select(d => (d.ToString("ddd"),
                 _state.Stats.Daily.GetValueOrDefault(d.ToString("yyyy-MM-dd")) ?? new DayTally()))

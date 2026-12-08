@@ -1,6 +1,8 @@
 using System.Globalization;
 using DeHetWoorden.Core.Achievements;
+using DeHetWoorden.Core.Competition;
 using DeHetWoorden.Core.Contracts;
+using DeHetWoorden.Core.Training;
 using DeHetWoorden.Core.Words;
 using Microsoft.JSInterop;
 
@@ -142,11 +144,19 @@ public sealed class Loc(IJSRuntime js)
     /// otherwise the English text from the server (e.g. detailed admin validation messages).
     /// </summary>
     public string? Error(ApiError? error) =>
-        error is null ? null : Texts.All.ContainsKey("err." + error.Code) ? this["err." + error.Code] : error.Error;
+        error is null ? null : Texts.All.ContainsKey("err." + error.Code) ? ErrorText(error.Code) : error.Error;
 
     /// <summary>Text for an error code alone (SignalR hub errors carry only the code).</summary>
     public string ErrorCode(string code) =>
-        Texts.All.ContainsKey("err." + code) ? this["err." + code] : ErrorCodes.Describe(code);
+        Texts.All.ContainsKey("err." + code) ? ErrorText(code) : ErrorCodes.Describe(code);
+
+    // Error texts with a number from the rules: the number comes from the constant, not from the text.
+    private string ErrorText(string code) => code switch
+    {
+        ErrorCodes.NicknameLength => Plural("err." + code, Nicknames.MaxLength, Nicknames.MinLength),
+        ErrorCodes.GameFull => Plural("err." + code, LiveGame.MaxPlayers),
+        _ => this["err." + code],
+    };
 
     public string? Translation(Word word) => word.TranslationFor(Language);
 
@@ -162,7 +172,20 @@ public sealed class Loc(IJSRuntime js)
 
     /// <summary>The condition of a medal tier (0 = bronze, 1 = silver, 2 = gold).</summary>
     public string MedalDescription(Achievement achievement, int tierIndex) =>
-        Plural("medal." + achievement.Code, achievement.Thresholds[Math.Clamp(tierIndex, 0, achievement.Thresholds.Length - 1)]);
+        Plural("medal." + achievement.Code, achievement.Thresholds[Math.Clamp(tierIndex, 0, achievement.Thresholds.Length - 1)],
+            MedalRuleNumbers(achievement.Code));
+
+    /// <summary>"in 60 seconds": how long a blitz round lasts, in the form the language needs.</summary>
+    public string BlitzTime => Plural("train.blitzTime", SessionPlanner.BlitzSeconds);
+
+    // Some medal texts name a game rule ({1}): it comes from the constant, so the text follows the rule.
+    private object?[] MedalRuleNumbers(string code) => code switch
+    {
+        "foutloos" => [Plural("train.sessionWords", SessionPlanner.DefaultSessionSize)],
+        "bliksem" => [BlitzTime],
+        "vroegevogel" => [TrainingSession.EarlyBirdHour],
+        _ => [],
+    };
 
     public string TierName(int tier) => tier is >= 1 and <= 3 ? this["tier." + tier] : "";
 

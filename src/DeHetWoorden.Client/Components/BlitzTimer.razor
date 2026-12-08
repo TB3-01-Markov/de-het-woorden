@@ -4,7 +4,7 @@
 <span class="timer @(_secondsLeft <= 10 ? "low" : "")">⏱ @L["common.seconds", _secondsLeft]</span>
 
 @code {
-    [Parameter] public int Seconds { get; set; } = 60;
+    [Parameter] public int Seconds { get; set; } = SessionPlanner.BlitzSeconds;
     [Parameter] public EventCallback OnTimeUp { get; set; }
 
     private readonly CancellationTokenSource _stop = new();

@@ -8,6 +8,9 @@ namespace DeHetWoorden.Core.Training;
 public static class SessionPlanner
 {
     public const int DefaultSessionSize = 20;
+
+    /// <summary>How long a blitz round lasts.</summary>
+    public const int BlitzSeconds = 60;
     private const int BlitzQueueSize = 200;
 
     /// <param name="filter">Topic name (Topic mode) or rule tag (Rule mode); ignored otherwise.</param>

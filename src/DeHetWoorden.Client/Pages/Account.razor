@@ -31,8 +31,8 @@ else
         <label for="email">@L["account.email"]</label>
         <input id="email" class="input" type="email" @bind="_email" autocomplete="email" required />
         <label for="password">@L["account.password"]</label>
-        <input id="password" class="input" type="password" @bind="_password" autocomplete="@(_register ? "new-password" : "current-password")" required minlength="8" />
-        @if (_register) { <span class="small muted">@L["account.passwordHint"]</span> }
+        <input id="password" class="input" type="password" @bind="_password" autocomplete="@(_register ? "new-password" : "current-password")" required minlength="@AccountRules.MinPasswordLength" />
+        @if (_register) { <span class="small muted">@L.Plural("account.passwordHint", AccountRules.MinPasswordLength)</span> }
         @if (_message is not null) { <p class="error">@_message</p> }
         <button class="btn primary huge" type="submit" disabled="@_busy">@(_register ? L["account.register"] : L["nav.login"])</button>
     </form>

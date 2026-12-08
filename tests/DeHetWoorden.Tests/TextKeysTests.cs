@@ -86,7 +86,7 @@ public partial class TextKeysTests
             .Concat(Medals.All.Select(a => "medal." + a.Code))
             .Concat(Enumerable.Range(1, 3).SelectMany(tier => new[] { $"tier.{tier}", $"medal.tierLabel.{tier}" }));
 
-    /// <summary>Literal keys in the client code: L["key"], L.Plural("key", …), loc["key"], this["key"].</summary>
+    /// <summary>Literal keys in the client code: L["key"], L.Plural("key", …), loc["key"], this["key"], Plural("key", …) inside Loc.</summary>
     private static HashSet<string> KeysUsedInCode()
     {
         var client = Path.Combine(RepositoryRoot(), "src", "DeHetWoorden.Client");
@@ -110,7 +110,7 @@ public partial class TextKeysTests
     /// <summary>Without placeholders and left-to-right isolate marks, so only real text is compared.</summary>
     private static string Plain(string value) => Placeholder().Replace(value, "").Replace("⁦", "").Replace("⁩", "");
 
-    [GeneratedRegex(@"\b(?:L|loc|this)(?:\.Plural\(|\[)""(?<key>[a-z][A-Za-z0-9_.-]*)""")]
+    [GeneratedRegex(@"(?:\b(?:L|loc|this)(?:\.Plural\(|\[)|(?<![.\w])Plural\()""(?<key>[a-z][A-Za-z0-9_.-]*)""")]
     private static partial Regex KeyUse();
 
     [GeneratedRegex(@"\{\d+\}")]

@@ -42,6 +42,9 @@ public sealed class TrainingSession
     private bool _started;
     private SessionSummary? _summary;
 
+    /// <summary>A first session of the day that starts before this hour (local time) counts for the "early bird" medal.</summary>
+    public const int EarlyBirdHour = 8;
+
     public TrainingSession(PlayerState player, IReadOnlyList<TrainingItem> items, TrainingMode mode)
     {
         _player = player;
@@ -74,7 +77,7 @@ public sealed class TrainingSession
         {
             _started = true;
             dailyBonus = DailyRewards.Apply(stats, DateOnly.FromDateTime(now));
-            if (dailyBonus > 0 && now.Hour < 8)
+            if (dailyBonus > 0 && now.Hour < EarlyBirdHour)
             {
                 stats.EarlyBirdSessions++;
             }
