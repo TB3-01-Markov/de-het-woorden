@@ -37,17 +37,17 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await host.StartAsync();
         await player.StartAsync();
 
-        await host.InvokeAsync<LiveState>("JoinAsHost", created!.Code, created.HostToken);
-        var join = await player.InvokeAsync<LiveJoinResult>("JoinAsPlayer", created.Code, Guid.NewGuid(), "Anna", 1);
+        await host.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, created!.Code, created.HostToken);
+        var join = await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, Guid.NewGuid(), "Anna", 1);
         Assert.True(join.Ok);
 
-        var notHost = await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync("Start", created.Code, "wrong-token"));
+        var notHost = await Assert.ThrowsAsync<HubException>(() => player.InvokeAsync(LiveHubMethods.Start, created.Code, "wrong-token"));
         Assert.EndsWith(ErrorCodes.HostOnly, notHost.Message); // the client translates by this code
-        await host.InvokeAsync("Start", created.Code, created.HostToken);
+        await host.InvokeAsync(LiveHubMethods.Start, created.Code, created.HostToken);
 
         var q = await question.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.True(await player.InvokeAsync<bool>("Submit", created.Code, words[q.Text]));
-        Assert.False(await player.InvokeAsync<bool>("Submit", created.Code, words[q.Text])); // only once
+        Assert.True(await player.InvokeAsync<bool>(LiveHubMethods.Submit, created.Code, words[q.Text]));
+        Assert.False(await player.InvokeAsync<bool>(LiveHubMethods.Submit, created.Code, words[q.Text])); // only once
 
         var r = await reveal.Task.WaitAsync(TimeSpan.FromSeconds(10)); // everyone answered → reveal right away
         var p = await personal.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -72,13 +72,13 @@ public class LiveHubTests(ApiFactory factory) : IClassFixture<ApiFactory>
         player.On(LiveEvents.Kicked, () => kicked.TrySetResult());
         await host.StartAsync();
         await player.StartAsync();
-        await host.InvokeAsync<LiveState>("JoinAsHost", created!.Code, created.HostToken);
+        await host.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, created!.Code, created.HostToken);
         var playerId = Guid.NewGuid();
-        var join = await player.InvokeAsync<LiveJoinResult>("JoinAsPlayer", created.Code, playerId, "Troll", 1);
+        var join = await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, playerId, "Troll", 1);
 
-        await host.InvokeAsync("Kick", created.Code, created.HostToken, join.PublicId!.Value);
+        await host.InvokeAsync(LiveHubMethods.Kick, created.Code, created.HostToken, join.PublicId!.Value);
         await kicked.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var again = await player.InvokeAsync<LiveJoinResult>("JoinAsPlayer", created.Code, playerId, "Troll", 1);
+        var again = await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, playerId, "Troll", 1);
 
         Assert.False(again.Ok);
     }

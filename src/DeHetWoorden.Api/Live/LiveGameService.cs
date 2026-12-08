@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Security.Cryptography;
 using DeHetWoorden.Core.Competition;
 using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Words;
@@ -14,7 +13,7 @@ namespace DeHetWoorden.Api.Live;
 /// and they stop when the application stops.
 /// </summary>
 public sealed partial class LiveGameService(
-    IHubContext<LiveHub> hub, TimeProvider clock, RateLimitOptions limits, IHostApplicationLifetime lifetime, ILogger<LiveGameService> logger)
+    IHubContext<LiveHub, ILiveClient> hub, TimeProvider clock, RateLimitOptions limits, IHostApplicationLifetime lifetime, ILogger<LiveGameService> logger)
 {
     public static readonly TimeSpan RevealDuration = TimeSpan.FromSeconds(4);
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(6);
@@ -39,8 +38,8 @@ public sealed partial class LiveGameService(
         }
 
         var code = RoomCodes.Generate(Random.Shared, c => _games.ContainsKey(c));
-        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        _games[code] = new LiveGame(code, token, words, secondsPerWord) { CreatedAt = Now };
+        var (token, tokenHash) = HostTokens.Create();
+        _games[code] = new LiveGame(code, tokenHash, words, secondsPerWord) { CreatedAt = Now };
         return new CreateLiveResponse(code, token);
     }
 
@@ -106,7 +105,7 @@ public sealed partial class LiveGameService(
 
         if (accepted)
         {
-            await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.AnswerCount, count, total);
+            await hub.Clients.Group(RoomGroup(game.Code)).AnswerCount(count, total);
         }
 
         return accepted;
@@ -128,11 +127,11 @@ public sealed partial class LiveGameService(
         foreach (var (connectionId, _) in _connections.Where(x => x.Value.Code == game.Code && x.Value.PlayerId == removed.PlayerId).ToList())
         {
             _connections.TryRemove(connectionId, out _);
-            await hub.Clients.Client(connectionId).SendAsync(LiveEvents.Kicked);
+            await hub.Clients.Client(connectionId).Kicked();
             await hub.Groups.RemoveFromGroupAsync(connectionId, RoomGroup(game.Code));
         }
 
-        await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.State, state);
+        await hub.Clients.Group(RoomGroup(game.Code)).State(state);
     }
 
     public async Task DisconnectedAsync(string connectionId)
@@ -150,14 +149,14 @@ public sealed partial class LiveGameService(
             state = game.Snapshot(Now);
         }
 
-        await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.State, state);
+        await hub.Clients.Group(RoomGroup(game.Code)).State(state);
     }
 
     public Task BroadcastStateAsync(LiveGame game)
     {
         LiveState state;
         lock (game) state = game.Snapshot(Now);
-        return hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.State, state);
+        return hub.Clients.Group(RoomGroup(game.Code)).State(state);
     }
 
     private async Task RunAsync(LiveGame game, CancellationToken stopping)
@@ -184,12 +183,12 @@ public sealed partial class LiveGameService(
                     personal = game.Players.Select(p => (p.PlayerId, game.PersonalResult(p.PlayerId))).ToList();
                 }
 
-                await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Reveal, reveal, stopping);
+                await hub.Clients.Group(RoomGroup(game.Code)).Reveal(reveal);
                 foreach (var (playerId, result) in personal)
                 {
                     foreach (var connectionId in ConnectionsOf(game.Code, playerId))
                     {
-                        await hub.Clients.Client(connectionId).SendAsync(LiveEvents.Personal, result, stopping);
+                        await hub.Clients.Client(connectionId).Personal(result);
                     }
                 }
 
@@ -201,7 +200,7 @@ public sealed partial class LiveGameService(
                 {
                     IReadOnlyList<LeaderboardEntry> final;
                     lock (game) final = game.Leaderboard();
-                    await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Finished, final, stopping);
+                    await hub.Clients.Group(RoomGroup(game.Code)).Finished(final);
                     return;
                 }
 
@@ -222,7 +221,7 @@ public sealed partial class LiveGameService(
     {
         LiveQuestion? question;
         lock (game) question = game.Question(Now);
-        return hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Question, question);
+        return hub.Clients.Group(RoomGroup(game.Code)).Question(question);
     }
 
     private List<string> ConnectionsOf(string code, Guid playerId) =>
@@ -231,8 +230,7 @@ public sealed partial class LiveGameService(
     private LiveGame RequireHost(string code, string hostToken)
     {
         var game = Find(code) ?? throw new HubException(ErrorCodes.GameNotFound);
-        if (!CryptographicOperations.FixedTimeEquals(
-                System.Text.Encoding.UTF8.GetBytes(game.HostToken), System.Text.Encoding.UTF8.GetBytes(hostToken ?? "")))
+        if (!HostTokens.Matches(hostToken, game.HostTokenHash))
         {
             throw new HubException(ErrorCodes.HostOnly);
         }

@@ -182,7 +182,7 @@
         _error = null;
         _suggestion = null;
         var level = StatusLevels.For(Store.State.TotalScore).Level;
-        var result = await _hub!.InvokeAsync<LiveJoinResult>("JoinAsPlayer", Code, Store.State.PlayerId, nickname, level);
+        var result = await _hub!.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, Code, Store.State.PlayerId, nickname, level);
         _busy = false;
         if (!result.Ok)
         {
@@ -217,7 +217,7 @@
         if (_sent is not null || _hub is null) return;
         _sent = article;
         await Browser.VibrateAsync(30);
-        var accepted = await _hub.InvokeAsync<bool>("Submit", Code, article);
+        var accepted = await _hub.InvokeAsync<bool>(LiveHubMethods.Submit, Code, article);
         if (!accepted) _sent = null;
     }
 

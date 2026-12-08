@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace DeHetWoorden.Api.Live;
 
 /// <summary>SignalR hub for live games. The host drives the game; players only join and answer.</summary>
-public sealed class LiveHub(LiveGameService games) : Hub
+public sealed class LiveHub(LiveGameService games) : Hub<ILiveClient>, ILiveHub
 {
     public async Task<LiveState> JoinAsHost(string code, string hostToken)
     {

@@ -127,7 +127,7 @@
 
     private async Task JoinAsync()
     {
-        var state = await _hub!.InvokeAsync<LiveState>("JoinAsHost", Code, _token);
+        var state = await _hub!.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, Code, _token);
         Update(() =>
         {
             _state = state;
@@ -144,7 +144,7 @@
         _startError = null;
         try
         {
-            await _hub!.InvokeAsync("Start", Code, _token);
+            await _hub!.InvokeAsync(LiveHubMethods.Start, Code, _token);
         }
         catch (HubException ex)
         {
@@ -156,7 +156,7 @@
     /// <summary>The hub sends an error code as the message; the client sees "…HubException: code".</summary>
     private static string HubErrorCode(Exception ex) => ex.Message.Split(": ").Last().Trim();
 
-    private Task KickAsync(Guid publicId) => _hub!.InvokeAsync("Kick", Code, _token, publicId);
+    private Task KickAsync(Guid publicId) => _hub!.InvokeAsync(LiveHubMethods.Kick, Code, _token, publicId);
 
     private void Update(Action change)
     {

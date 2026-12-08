@@ -68,15 +68,3 @@ public sealed record LiveJoinResult(bool Ok, ApiError? Error, string? Nickname, 
     public static LiveJoinResult Fail(string code, string? suggestion = null) => new(false, ApiError.For(code, suggestion), null, null, null);
     public static LiveJoinResult Success(string nickname, Guid publicId, LiveState state) => new(true, null, nickname, publicId, state);
 }
-
-/// <summary>Names of SignalR client methods the server calls.</summary>
-public static class LiveEvents
-{
-    public const string State = "State";
-    public const string Question = "Question";
-    public const string AnswerCount = "AnswerCount";
-    public const string Reveal = "Reveal";
-    public const string Personal = "Personal";
-    public const string Finished = "Finished";
-    public const string Kicked = "Kicked";
-}

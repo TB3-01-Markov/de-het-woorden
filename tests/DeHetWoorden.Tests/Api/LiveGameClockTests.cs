@@ -29,14 +29,14 @@ public class LiveGameClockTests(TimedApiFactory factory) : IClassFixture<TimedAp
         host.On<List<LeaderboardEntry>>(LiveEvents.Finished, f => final.TrySetResult(f));
         await host.StartAsync();
         await player.StartAsync();
-        await host.InvokeAsync<LiveState>("JoinAsHost", created.Code, created.HostToken);
-        var join = await player.InvokeAsync<LiveJoinResult>("JoinAsPlayer", created.Code, Guid.NewGuid(), "Anna", 1);
+        await host.InvokeAsync<LiveState>(LiveHubMethods.JoinAsHost, created.Code, created.HostToken);
+        var join = await player.InvokeAsync<LiveJoinResult>(LiveHubMethods.JoinAsPlayer, created.Code, Guid.NewGuid(), "Anna", 1);
 
-        await host.InvokeAsync("Start", created.Code, created.HostToken);
+        await host.InvokeAsync(LiveHubMethods.Start, created.Code, created.HostToken);
 
         // The first word is answered right away; the other nine run out of time.
         var first = await Until(() => questions.TryPeek(out var q) ? q : null, moveClock: false); // answered at time 0
-        Assert.True(await player.InvokeAsync<bool>("Submit", created.Code, articles[first.Text]));
+        Assert.True(await player.InvokeAsync<bool>(LiveHubMethods.Submit, created.Code, articles[first.Text]));
 
         var ranking = await Until(() => final.Task.IsCompleted ? final.Task.Result : null);
 
