@@ -1,5 +1,5 @@
-using DeHetWoorden.Api.Data;
 using DeHetWoorden.Api.Live;
+using DeHetWoorden.Api.Words;
 using DeHetWoorden.Core.Competition;
 using DeHetWoorden.Core.Contracts;
 
@@ -10,14 +10,14 @@ public static class LiveEndpoints
 
     public static void MapLiveEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/live", async (CreateLiveRequest request, AppDbContext db, LiveGameService games) =>
+        app.MapPost("/api/live", async (CreateLiveRequest request, WordPicker wordPicker, LiveGameService games) =>
         {
             if (!CompetitionSettings.WordCounts.Contains(request.WordCount))
                 return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Word count must be 10, 20 or 30."));
             if (request.SecondsPerWord is < 5 or > 30)
                 return Results.BadRequest(new ApiError(ErrorCodes.InvalidSettings, "Time per word must be 5–30 seconds."));
 
-            var words = await ChallengeEndpoints.PickWordsAsync(db, request.Topic, request.WordCount);
+            var words = await wordPicker.PickAsync(request.Topic, request.WordCount);
             if (words.Count == 0)
                 return Results.BadRequest(ApiError.For(ErrorCodes.NoWords));
 

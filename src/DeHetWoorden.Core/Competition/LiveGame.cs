@@ -1,5 +1,4 @@
 using DeHetWoorden.Core.Contracts;
-using DeHetWoorden.Core.Scoring;
 using DeHetWoorden.Core.Words;
 
 namespace DeHetWoorden.Core.Competition;
@@ -146,8 +145,7 @@ public sealed class LiveGame
 
         var responseTime = now - QuestionStartedAt;
         var correct = article == Words[CurrentIndex].Article;
-        p.Streak = correct ? p.Streak + 1 : 0;
-        p.LastPoints = ScoreCalculator.Calculate(correct, responseTime, p.Streak, wasMissedBefore: false);
+        (p.Streak, p.LastPoints) = CompetitionScoring.Score(correct, responseTime, p.Streak);
         p.LastCorrect = correct;
         p.AnsweredIndex = CurrentIndex;
         p.Score += p.LastPoints;

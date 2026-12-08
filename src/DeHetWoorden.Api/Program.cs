@@ -1,7 +1,9 @@
 using DeHetWoorden.Api;
+using DeHetWoorden.Api.Challenges;
 using DeHetWoorden.Api.Data;
 using DeHetWoorden.Api.Endpoints;
 using DeHetWoorden.Api.Live;
+using DeHetWoorden.Api.Words;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=dehetwoorden.db"));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LiveGameService>();
+builder.Services.AddScoped<WordPicker>();
+builder.Services.AddScoped<ChallengeService>();
 builder.Services.AddSignalR();
 builder.AddAppAuth();
 builder.AddAppRateLimiting();
