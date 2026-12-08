@@ -13,7 +13,7 @@ namespace DeHetWoorden.Api.Live;
 /// Timers use the <see cref="TimeProvider"/>, so tests can run a whole game on a test clock,
 /// and they stop when the application stops.
 /// </summary>
-public sealed class LiveGameService(
+public sealed partial class LiveGameService(
     IHubContext<LiveHub> hub, TimeProvider clock, RateLimitOptions limits, IHostApplicationLifetime lifetime, ILogger<LiveGameService> logger)
 {
     public static readonly TimeSpan RevealDuration = TimeSpan.FromSeconds(4);
@@ -184,12 +184,12 @@ public sealed class LiveGameService(
                     personal = game.Players.Select(p => (p.PlayerId, game.PersonalResult(p.PlayerId))).ToList();
                 }
 
-                await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Reveal, reveal);
+                await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Reveal, reveal, stopping);
                 foreach (var (playerId, result) in personal)
                 {
                     foreach (var connectionId in ConnectionsOf(game.Code, playerId))
                     {
-                        await hub.Clients.Client(connectionId).SendAsync(LiveEvents.Personal, result);
+                        await hub.Clients.Client(connectionId).SendAsync(LiveEvents.Personal, result, stopping);
                     }
                 }
 
@@ -201,7 +201,7 @@ public sealed class LiveGameService(
                 {
                     IReadOnlyList<LeaderboardEntry> final;
                     lock (game) final = game.Leaderboard();
-                    await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Finished, final);
+                    await hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Finished, final, stopping);
                     return;
                 }
 
@@ -214,7 +214,7 @@ public sealed class LiveGameService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Live game {Code} stopped", game.Code);
+            LogGameStopped(logger, ex, game.Code);
         }
     }
 
@@ -225,7 +225,7 @@ public sealed class LiveGameService(
         return hub.Clients.Group(RoomGroup(game.Code)).SendAsync(LiveEvents.Question, question);
     }
 
-    private IEnumerable<string> ConnectionsOf(string code, Guid playerId) =>
+    private List<string> ConnectionsOf(string code, Guid playerId) =>
         _connections.Where(x => x.Value.Code == code && x.Value.PlayerId == playerId).Select(x => x.Key).ToList();
 
     private LiveGame RequireHost(string code, string hostToken)
@@ -250,4 +250,7 @@ public sealed class LiveGameService(
             }
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Live game {Code} stopped")]
+    private static partial void LogGameStopped(ILogger logger, Exception exception, string code);
 }

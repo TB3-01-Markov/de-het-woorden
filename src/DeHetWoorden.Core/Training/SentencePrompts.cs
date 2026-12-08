@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using DeHetWoorden.Core.Words;
 
@@ -30,6 +31,6 @@ public static class SentencePrompts
         }
 
         var (template, de, het) = Templates[random.Next(Templates.Length)];
-        return new TrainingItem(word, string.Format(template, word.Text), de, het);
+        return new TrainingItem(word, string.Format(CultureInfo.InvariantCulture, template, word.Text), de, het);
     }
 }

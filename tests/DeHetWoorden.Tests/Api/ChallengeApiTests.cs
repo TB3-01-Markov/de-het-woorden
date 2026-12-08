@@ -2,9 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using DeHetWoorden.Api.Data;
 using DeHetWoorden.Core.Contracts;
+using DeHetWoorden.Core.Words;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using DeHetWoorden.Core.Words;
 
 namespace DeHetWoorden.Tests.Api;
 

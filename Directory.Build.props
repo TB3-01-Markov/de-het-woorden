@@ -1,0 +1,13 @@
+<Project>
+  <!-- Settings shared by every project in the solution. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The .NET code analyzers with Microsoft's recommended rules (exceptions in .editorconfig). -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- On GitHub Actions (CI=true) a warning fails the build. Not on the hosting platform: its build
+         command shows a warning of its own (NETSDK1194) that must not stop a deployment. -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

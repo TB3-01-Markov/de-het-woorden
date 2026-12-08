@@ -38,7 +38,7 @@ public class ChallengePageTests() : ClientTestBase(language: "ru")
         suggestion.Click();
 
         page.WaitForAssertion(() => Assert.Equal("huis", page.Find(".word").TextContent.Trim()));
-        Assert.Equal(2, Server.Requests.Count(r => r.Path.EndsWith("/join")));
-        Assert.Contains("anna 2", Server.Requests.Last(r => r.Path.EndsWith("/join")).Body);
+        Assert.Equal(2, Server.Requests.Count(r => r.Path.EndsWith("/join", StringComparison.Ordinal)));
+        Assert.Contains("anna 2", Server.Requests.Last(r => r.Path.EndsWith("/join", StringComparison.Ordinal)).Body);
     }
 }

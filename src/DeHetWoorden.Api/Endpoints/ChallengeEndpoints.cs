@@ -88,8 +88,11 @@ public static class ChallengeEndpoints
 
             var participant = new Participant
             {
-                RoomId = room.Id, PlayerId = request.PlayerId, Nickname = nick,
-                StatusLevel = Math.Clamp(request.StatusLevel, 1, StatusLevels.All.Count), JoinedAt = now
+                RoomId = room.Id,
+                PlayerId = request.PlayerId,
+                Nickname = nick,
+                StatusLevel = Math.Clamp(request.StatusLevel, 1, StatusLevels.All.Count),
+                JoinedAt = now
             };
             db.Participants.Add(participant);
             try
@@ -171,8 +174,13 @@ public static class ChallengeEndpoints
 
             db.Answers.Add(new Answer
             {
-                ParticipantId = participant.Id, Index = request.Index, Chosen = request.Article, IsCorrect = correct,
-                ResponseMs = (int)Math.Min(int.MaxValue, responseTime.TotalMilliseconds), Points = points, AnsweredAt = now
+                ParticipantId = participant.Id,
+                Index = request.Index,
+                Chosen = request.Article,
+                IsCorrect = correct,
+                ResponseMs = (int)Math.Min(int.MaxValue, responseTime.TotalMilliseconds),
+                Points = points,
+                AnsweredAt = now
             });
             try
             {

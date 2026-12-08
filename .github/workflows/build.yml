@@ -14,5 +14,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore
+      # CI=true (set by GitHub Actions) turns warnings into errors, see Directory.Build.props.
       - run: dotnet build --no-restore --configuration Release
+      - name: Code style (dotnet format, rules in .editorconfig)
+        run: dotnet format --no-restore --verify-no-changes
+      - name: No packages with known vulnerabilities
+        run: |
+          dotnet list package --vulnerable --include-transitive | tee vulnerable.txt
+          ! grep -q "has the following vulnerable packages" vulnerable.txt
       - run: dotnet test --no-build --configuration Release --verbosity normal

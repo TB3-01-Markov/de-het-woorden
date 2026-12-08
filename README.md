@@ -65,9 +65,13 @@ and covered by unit tests.
 Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) (LTS, supported until November 2028).
 
 ```bash
-dotnet test                                      # unit + integration tests
+dotnet test                                      # unit, component and integration tests
 dotnet run --project src/DeHetWoorden.Api        # app + API on http://localhost:5xxx
+dotnet format                                    # code style from .editorconfig (CI checks it)
 ```
+
+Shared build settings live in `Directory.Build.props` (target framework, nullable, the .NET analyzers)
+and package versions in `Directory.Packages.props`. On GitHub Actions a warning fails the build.
 
 The SQLite database (`dehetwoorden.db`) is created with EF Core migrations and filled with the starter
 word list on first run. After changing the data model, add a migration:

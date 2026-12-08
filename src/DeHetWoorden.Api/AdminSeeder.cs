@@ -8,7 +8,7 @@ namespace DeHetWoorden.Api;
 /// Because the account exists before anyone can register, nobody else can claim the admin e-mail.
 /// Without both settings there is no admin at all.
 /// </summary>
-public static class AdminSeeder
+public static partial class AdminSeeder
 {
     public static async Task EnsureAdminAsync(IServiceProvider services)
     {
@@ -27,7 +27,7 @@ public static class AdminSeeder
         if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
         {
             await RemoveAdminRoleExceptAsync(users, keepUserId: null);
-            logger.LogInformation("Admin:Email or Admin:Password is not set: the admin page is disabled.");
+            LogAdminDisabled(logger);
             return;
         }
 
@@ -39,7 +39,7 @@ public static class AdminSeeder
             if (!created.Succeeded)
             {
                 await RemoveAdminRoleExceptAsync(users, keepUserId: null);
-                logger.LogError("Could not create the admin account: {Errors}", Describe(created));
+                LogCreateFailed(logger, Describe(created));
                 return;
             }
         }
@@ -52,7 +52,7 @@ public static class AdminSeeder
             if (!reset.Succeeded)
             {
                 await RemoveAdminRoleExceptAsync(users, keepUserId: null);
-                logger.LogError("Could not set the admin password: {Errors}", Describe(reset));
+                LogPasswordFailed(logger, Describe(reset));
                 return;
             }
         }
@@ -78,4 +78,13 @@ public static class AdminSeeder
     }
 
     private static string Describe(IdentityResult result) => string.Join(" ", result.Errors.Select(e => e.Description));
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Admin:Email or Admin:Password is not set: the admin page is disabled.")]
+    private static partial void LogAdminDisabled(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not create the admin account: {Errors}")]
+    private static partial void LogCreateFailed(ILogger logger, string errors);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Could not set the admin password: {Errors}")]
+    private static partial void LogPasswordFailed(ILogger logger, string errors);
 }

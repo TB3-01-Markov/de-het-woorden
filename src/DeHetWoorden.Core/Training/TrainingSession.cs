@@ -1,3 +1,4 @@
+using System.Globalization;
 using DeHetWoorden.Core.Achievements;
 using DeHetWoorden.Core.Player;
 using DeHetWoorden.Core.Scoring;
@@ -91,7 +92,7 @@ public sealed class TrainingSession
 
         stats.TotalAnswers++;
         stats.BestStreak = Math.Max(stats.BestStreak, Streak);
-        var dayKey = now.ToString("yyyy-MM-dd");
+        var dayKey = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (!stats.Daily.TryGetValue(dayKey, out var tally))
         {
             tally = new DayTally();

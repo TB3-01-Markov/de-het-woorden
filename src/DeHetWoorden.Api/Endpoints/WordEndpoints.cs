@@ -82,11 +82,19 @@ public static class WordEndpoints
 
                 db.Words.Add(new WordEntity
                 {
-                    Text = word.Text, Article = word.Article, Translation = word.Translation,
-                    Example = word.Example, Topic = word.Topic, RuleTag = word.RuleTag,
-                    TranslationFr = word.TranslationFr, TranslationRu = word.TranslationRu, TranslationUk = word.TranslationUk,
-                    TranslationDe = word.TranslationDe, TranslationEs = word.TranslationEs,
-                    TranslationAr = word.TranslationAr, TranslationZh = word.TranslationZh
+                    Text = word.Text,
+                    Article = word.Article,
+                    Translation = word.Translation,
+                    Example = word.Example,
+                    Topic = word.Topic,
+                    RuleTag = word.RuleTag,
+                    TranslationFr = word.TranslationFr,
+                    TranslationRu = word.TranslationRu,
+                    TranslationUk = word.TranslationUk,
+                    TranslationDe = word.TranslationDe,
+                    TranslationEs = word.TranslationEs,
+                    TranslationAr = word.TranslationAr,
+                    TranslationZh = word.TranslationZh
                 });
                 added++;
             }

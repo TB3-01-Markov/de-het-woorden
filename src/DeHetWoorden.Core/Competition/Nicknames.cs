@@ -41,7 +41,13 @@ public static partial class Nicknames
     {
         var lower = new string(nick.ToLowerInvariant().Select(c => c switch
         {
-            '0' => 'o', '1' => 'i', '3' => 'e', '4' => 'a', '5' => 's', '@' => 'a', '$' => 's',
+            '0' => 'o',
+            '1' => 'i',
+            '3' => 'e',
+            '4' => 'a',
+            '5' => 's',
+            '@' => 'a',
+            '$' => 's',
             _ => c
         }).ToArray());
 

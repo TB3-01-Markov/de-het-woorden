@@ -1,3 +1,4 @@
+using System.Globalization;
 using DeHetWoorden.Core.Achievements;
 using DeHetWoorden.Core.Scoring;
 using DeHetWoorden.Core.Words;
@@ -41,7 +42,7 @@ public static class PlayerProgressExtensions
         var total = 0;
         for (var i = 0; i < days; i++)
         {
-            if (player.Stats.Daily.TryGetValue(today.AddDays(-i).ToString("yyyy-MM-dd"), out var tally))
+            if (player.Stats.Daily.TryGetValue(today.AddDays(-i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), out var tally))
             {
                 correct += tally.Correct;
                 total += tally.Total;

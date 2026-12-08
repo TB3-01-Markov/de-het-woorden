@@ -85,7 +85,7 @@ public partial class TextKeysTests
     {
         var client = Path.Combine(RepositoryRoot(), "src", "DeHetWoorden.Client");
         var files = Directory.EnumerateFiles(client, "*.*", SearchOption.AllDirectories)
-            .Where(f => f.EndsWith(".razor") || f.EndsWith(".cs"))
+            .Where(f => f.EndsWith(".razor", StringComparison.Ordinal) || f.EndsWith(".cs", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                         && Path.GetFileName(f) != "Texts.cs");
