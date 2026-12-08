@@ -16,7 +16,7 @@
                 <td class="num">@L["common.seconds", (e.TotalResponseMs / 1000.0).ToString("0.0")]</td>
                 @if (OnRemove.HasDelegate)
                 {
-                    <td><button class="btn tiny danger" title="@L["board.remove", e.Nickname]" @onclick="() => OnRemove.InvokeAsync(e)">✕</button></td>
+                    <td><button class="btn tiny danger" title="@L["board.remove", e.Nickname]" aria-label="@L["board.remove", e.Nickname]" @onclick="() => OnRemove.InvokeAsync(e)">✕</button></td>
                 }
             </tr>
         }

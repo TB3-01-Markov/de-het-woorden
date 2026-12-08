@@ -44,6 +44,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseForwardedHeaders();
+app.UseSecurityHeaders();
 
 // The API also serves the Blazor WebAssembly client.
 app.UseBlazorFrameworkFiles();

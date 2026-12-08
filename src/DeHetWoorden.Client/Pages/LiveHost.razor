@@ -63,7 +63,7 @@
                 <span class="chip @(p.Connected ? "" : "offline")">
                     <StatusIcon Icon="@StatusLevels.IconFor(p.StatusLevel)" Size="18" />
                     @p.Nickname
-                    <button class="chip-x" title="@L["board.remove", p.Nickname]" @onclick="() => KickAsync(p.PublicId)">✕</button>
+                    <button class="chip-x" title="@L["board.remove", p.Nickname]" aria-label="@L["board.remove", p.Nickname]" @onclick="() => KickAsync(p.PublicId)">✕</button>
                 </span>
             }
         </div>

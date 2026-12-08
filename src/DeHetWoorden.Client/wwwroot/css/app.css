@@ -5,10 +5,11 @@
     --het: #e0457b;
     --het-soft: #fce6ee;
     --ok: #2f9e5b;
+    --ok-text: #237f48; /* green text on white or --bg: contrast 4.7:1 and more */
     --bad: #d64545;
     --warn: #b7791f;
     --ink: #1d2433;
-    --muted: #6b7385;
+    --muted: #666e80; /* 4.8:1 on --bg (was #6b7385, 4.4:1) */
     --line: #e2e5ec;
     --bg: #f6f7fb;
     --card: #ffffff;
@@ -25,6 +26,8 @@ body { -webkit-tap-highlight-color: transparent; }
 a { color: var(--de); }
 h1 { font-size: 1.6rem; margin: 0.6rem 0 0.8rem; }
 h1:focus { outline: none; }
+/* A clear ring for keyboard users; a mouse click does not show it. */
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--de); outline-offset: 2px; }
 h2 { font-size: 1.15rem; margin: 1.6rem 0 0.6rem; }
 p { line-height: 1.5; }
 code { background: #eef0f5; padding: 0 0.3em; border-radius: 4px; }
@@ -36,7 +39,7 @@ code { background: #eef0f5; padding: 0 0.3em; border-radius: 4px; }
 .center { text-align: center; }
 .nowrap { white-space: nowrap; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
-.success { color: var(--ok); font-weight: 600; }
+.success { color: var(--ok-text); font-weight: 600; }
 .error { color: var(--bad); font-weight: 600; }
 .warning { color: var(--warn); }
 .de { color: var(--de); }
@@ -132,7 +135,7 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .speak { position: absolute; top: 0.5rem; inset-inline-end: 0.5rem; font-size: 1.2rem; }
 .flash-ok .word-card { background: #e5f6ec; }
 .flash-bad .word-card { background: #fbe9e9; animation: shake 0.3s; }
-.points-pop { position: absolute; top: 0.8rem; left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--ok); font-size: 1.4rem; animation: pop 0.8s ease-out forwards; }
+.points-pop { position: absolute; top: 0.8rem; left: 50%; transform: translateX(-50%); font-weight: 800; color: var(--ok-text); font-size: 1.4rem; animation: pop 0.8s ease-out forwards; }
 .stop { align-self: center; }
 
 .answer-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
