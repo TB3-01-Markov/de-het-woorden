@@ -52,6 +52,16 @@ public class ErrorResponseSnapshotTests(ErrorResponseSnapshotTests.OneGameFactor
         await Expect(admin.DeleteAsync(new Uri("/api/admin/words/99999", UriKind.Relative)), 404, null, "");
     }
 
+    [Fact]
+    public async Task WordImport_ReportsEachBadLine()
+    {
+        var admin = await AdminAsync();
+        const string csv = "text;article;translation\nkastje;het;little cupboard\nfiets;des;bike\n\n# a comment\nboom;de\nhuis;het;house\nkastje;het;again";
+
+        await Expect(admin.PostAsJsonAsync("/api/admin/words/import", new ImportWordsRequest(csv)), 200, Json,
+            """{"added":1,"skippedDuplicates":["huis","kastje"],"errors":["Line 3: unknown article 'des'.","Line 6: expected at least 3 columns, got 2."]}""");
+    }
+
     private static async Task Expect(Task<HttpResponseMessage> call, int status, string? contentType, string body)
     {
         var response = await call;

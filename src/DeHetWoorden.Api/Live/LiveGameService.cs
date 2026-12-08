@@ -173,53 +173,18 @@ public sealed partial class LiveGameService(
         return hub.Clients.Group(RoomGroup(game.Code)).State(state);
     }
 
+    /// <summary>One game from the first question to the final ranking: question, answers, result, next question…</summary>
     private async Task RunAsync(LiveGame game, CancellationToken stopping)
     {
         try
         {
-            while (true)
+            do
             {
-                // Wait until time is up or every connected player has answered.
-                while (true)
-                {
-                    await Task.Delay(Tick, clock, stopping);
-                    lock (game)
-                    {
-                        if (game.IsTimeUp(Now) || game.AllAnswered) break;
-                    }
-                }
-
-                LiveReveal reveal;
-                List<(Guid PlayerId, LivePersonalResult Result)> personal;
-                lock (game)
-                {
-                    reveal = game.Reveal();
-                    personal = game.Players.Select(p => (p.PlayerId, game.PersonalResult(p.PlayerId))).ToList();
-                }
-
-                await hub.Clients.Group(RoomGroup(game.Code)).Reveal(reveal);
-                foreach (var (playerId, result) in personal)
-                {
-                    foreach (var connectionId in ConnectionsOf(game.Code, playerId))
-                    {
-                        await hub.Clients.Client(connectionId).Personal(result);
-                    }
-                }
-
+                await WaitForAnswersAsync(game, stopping);
+                await RevealAsync(game);
                 await Task.Delay(RevealDuration, clock, stopping);
-
-                bool more;
-                lock (game) more = game.Advance(Now);
-                if (!more)
-                {
-                    IReadOnlyList<LeaderboardEntry> final;
-                    lock (game) final = game.Leaderboard();
-                    await hub.Clients.Group(RoomGroup(game.Code)).Finished(final);
-                    return;
-                }
-
-                await BroadcastQuestionAsync(game);
             }
+            while (await NextQuestionAsync(game));
         }
         catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
@@ -229,6 +194,59 @@ public sealed partial class LiveGameService(
         {
             LogGameStopped(logger, ex, game.Code);
         }
+    }
+
+    /// <summary>Waits until the time is up or every connected player has answered (checked every tick).</summary>
+    private async Task WaitForAnswersAsync(LiveGame game, CancellationToken stopping)
+    {
+        do
+        {
+            await Task.Delay(Tick, clock, stopping);
+        }
+        while (!IsQuestionOver(game));
+    }
+
+    private bool IsQuestionOver(LiveGame game)
+    {
+        lock (game) return game.IsTimeUp(Now) || game.AllAnswered;
+    }
+
+    /// <summary>Shows everyone the right article, and each player their own result.</summary>
+    private async Task RevealAsync(LiveGame game)
+    {
+        LiveReveal reveal;
+        List<(Guid PlayerId, LivePersonalResult Result)> personal;
+        lock (game)
+        {
+            reveal = game.Reveal();
+            personal = game.Players.Select(p => (p.PlayerId, game.PersonalResult(p.PlayerId))).ToList();
+        }
+
+        await hub.Clients.Group(RoomGroup(game.Code)).Reveal(reveal);
+        foreach (var (playerId, result) in personal)
+        {
+            foreach (var connectionId in ConnectionsOf(game.Code, playerId))
+            {
+                await hub.Clients.Client(connectionId).Personal(result);
+            }
+        }
+    }
+
+    /// <summary>Moves on: the next question for everyone (true), or the final ranking when the words are done (false).</summary>
+    private async Task<bool> NextQuestionAsync(LiveGame game)
+    {
+        bool more;
+        lock (game) more = game.Advance(Now);
+        if (more)
+        {
+            await BroadcastQuestionAsync(game);
+            return true;
+        }
+
+        IReadOnlyList<LeaderboardEntry> final;
+        lock (game) final = game.Leaderboard();
+        await hub.Clients.Group(RoomGroup(game.Code)).Finished(final);
+        return false;
     }
 
     private Task BroadcastQuestionAsync(LiveGame game)

@@ -50,59 +50,63 @@ public static class WordEndpoints
             return deleted == 0 ? Results.NotFound() : Results.NoContent();
         });
 
-        admin.MapPost("/words/import", async (ImportWordsRequest request, AppDbContext db) =>
+        admin.MapPost("/words/import", ImportAsync);
+    }
+
+    /// <summary>Adds the words of a CSV text; existing words are skipped, bad lines are reported with their number.</summary>
+    private static async Task<IResult> ImportAsync(ImportWordsRequest request, AppDbContext db)
+    {
+        var existing = (await db.Words.Select(w => w.Text).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var skipped = new List<string>();
+        var errors = new List<string>();
+        var added = 0;
+
+        var lines = request.Csv.Replace("\r", "", StringComparison.Ordinal).Split('\n');
+        for (var i = 1; i < lines.Length; i++) // line 0 is the header
         {
-            var existing = (await db.Words.Select(w => w.Text).ToListAsync()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var skipped = new List<string>();
-            var errors = new List<string>();
-            var added = 0;
+            if (WordCsvParser.IsSkipped(lines[i])) continue;
 
-            var lines = request.Csv.Replace("\r", "").Split('\n');
-            for (var i = 1; i < lines.Length; i++) // line 0 is the header
+            Word word;
+            try
             {
-                var line = lines[i].Trim();
-                if (line.Length == 0 || line.StartsWith('#')) continue;
-
-                Word word;
-                try
-                {
-                    word = WordCsvParser.Parse("header\n" + line).Single();
-                }
-                catch (FormatException ex)
-                {
-                    errors.Add($"Line {i + 1}: {ex.Message.Replace("Line 2: ", "")}");
-                    continue;
-                }
-
-                if (!existing.Add(word.Text))
-                {
-                    skipped.Add(word.Text);
-                    continue;
-                }
-
-                db.Words.Add(new WordEntity
-                {
-                    Text = word.Text,
-                    Article = word.Article,
-                    Translation = word.Translation,
-                    Example = word.Example,
-                    Topic = word.Topic,
-                    RuleTag = word.RuleTag,
-                    TranslationFr = word.TranslationFr,
-                    TranslationRu = word.TranslationRu,
-                    TranslationUk = word.TranslationUk,
-                    TranslationDe = word.TranslationDe,
-                    TranslationEs = word.TranslationEs,
-                    TranslationAr = word.TranslationAr,
-                    TranslationZh = word.TranslationZh
-                });
-                added++;
+                word = WordCsvParser.ParseLine(lines[i], lineNumber: i + 1);
+            }
+            catch (FormatException ex)
+            {
+                errors.Add(ex.Message);
+                continue;
             }
 
-            await db.SaveChangesAsync();
-            return Results.Ok(new ImportWordsResponse(added, skipped, errors));
-        });
+            if (!existing.Add(word.Text))
+            {
+                skipped.Add(word.Text);
+                continue;
+            }
+
+            db.Words.Add(ToEntity(word));
+            added++;
+        }
+
+        await db.SaveChangesAsync();
+        return Results.Ok(new ImportWordsResponse(added, skipped, errors));
     }
+
+    private static WordEntity ToEntity(Word word) => new()
+    {
+        Text = word.Text,
+        Article = word.Article,
+        Translation = word.Translation,
+        Example = word.Example,
+        Topic = word.Topic,
+        RuleTag = word.RuleTag,
+        TranslationFr = word.TranslationFr,
+        TranslationRu = word.TranslationRu,
+        TranslationUk = word.TranslationUk,
+        TranslationDe = word.TranslationDe,
+        TranslationEs = word.TranslationEs,
+        TranslationAr = word.TranslationAr,
+        TranslationZh = word.TranslationZh,
+    };
 
     private static WordDto ToDto(WordEntity w) => new(
         Id: w.Id, Text: w.Text, Article: w.Article, Translation: w.Translation, Example: w.Example, Topic: w.Topic, RuleTag: w.RuleTag,

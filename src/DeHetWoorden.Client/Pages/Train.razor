@@ -88,6 +88,9 @@ else if ((_feedback?.Item ?? _session.Current) is { } item)
     private string _flash = "";
     private string? _pop;
     private int _popKey;
+    // The trainer works in the device's local time (DateTime.Now), not with TimeProvider: the daily bonus, the
+    // day streak and the "early bird" medal (before 8:00) are about the player's own day and clock.
+    // The blitz timer only counts seconds, so it uses TimeProvider and tests can run a whole minute at once.
     private DateTime _shownAt;
     private int _round; // a new blitz timer for every round
     private bool _busy;

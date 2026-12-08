@@ -71,18 +71,7 @@ public sealed class TrainingSession
             throw new InvalidOperationException("The session is finished.");
         }
 
-        var stats = _player.Stats;
-        var dailyBonus = 0;
-        if (!_started)
-        {
-            _started = true;
-            dailyBonus = DailyRewards.Apply(stats, DateOnly.FromDateTime(now));
-            if (dailyBonus > 0 && now.Hour < EarlyBirdHour)
-            {
-                stats.EarlyBirdSessions++;
-            }
-        }
-
+        var dailyBonus = StartSession(now);
         var word = item.Word;
         var progress = _player.ProgressFor(word.Text);
         var wasMissedBefore = progress.WasEverMissed;
@@ -92,26 +81,10 @@ public sealed class TrainingSession
         BestStreak = Math.Max(BestStreak, Streak);
         var points = ScoreCalculator.Calculate(correct, responseTime, Streak, wasMissedBefore);
         progress.RecordAnswer(correct, now);
-
-        stats.TotalAnswers++;
-        stats.BestStreak = Math.Max(stats.BestStreak, Streak);
-        var dayKey = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        if (!stats.Daily.TryGetValue(dayKey, out var tally))
-        {
-            tally = new DayTally();
-            stats.Daily[dayKey] = tally;
-        }
-
-        tally.Total++;
+        RecordStats(word, correct, now);
         if (correct)
         {
             Correct++;
-            stats.TotalCorrect++;
-            tally.Correct++;
-            if (word.RuleTag is not null)
-            {
-                stats.CorrectByRule[word.RuleTag] = stats.CorrectByRule.GetValueOrDefault(word.RuleTag) + 1;
-            }
         }
         else
         {
@@ -129,6 +102,51 @@ public sealed class TrainingSession
     }
 
     /// <summary>Ends the session (also early, e.g. when the Blitz timer runs out). Safe to call twice.</summary>
+    /// <summary>The first answer of a session may bring the daily bonus, and counts for the early-bird medal.</summary>
+    private int StartSession(DateTime now)
+    {
+        if (_started)
+        {
+            return 0;
+        }
+
+        _started = true;
+        var dailyBonus = DailyRewards.Apply(_player.Stats, DateOnly.FromDateTime(now));
+        if (dailyBonus > 0 && now.Hour < EarlyBirdHour)
+        {
+            _player.Stats.EarlyBirdSessions++;
+        }
+
+        return dailyBonus;
+    }
+
+    /// <summary>Counts an answer in the player's statistics: totals, best streak, the day's tally, correct answers per rule.</summary>
+    private void RecordStats(Word word, bool correct, DateTime now)
+    {
+        var stats = _player.Stats;
+        stats.TotalAnswers++;
+        stats.BestStreak = Math.Max(stats.BestStreak, Streak);
+        var dayKey = now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (!stats.Daily.TryGetValue(dayKey, out var tally))
+        {
+            tally = new DayTally();
+            stats.Daily[dayKey] = tally;
+        }
+
+        tally.Total++;
+        if (!correct)
+        {
+            return;
+        }
+
+        stats.TotalCorrect++;
+        tally.Correct++;
+        if (word.RuleTag is not null)
+        {
+            stats.CorrectByRule[word.RuleTag] = stats.CorrectByRule.GetValueOrDefault(word.RuleTag) + 1;
+        }
+    }
+
     public SessionSummary Finish(DateTime now)
     {
         if (_summary is not null)

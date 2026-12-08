@@ -15,24 +15,39 @@ public static class WordCsvParser
 
         for (var i = 1; i < lines.Length; i++)
         {
-            var line = lines[i].Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
+            if (IsSkipped(lines[i]))
             {
                 continue;
             }
 
-            var parts = line.Split(';');
-            if (parts.Length < 3)
-            {
-                throw new FormatException($"Line {i + 1}: expected at least 3 columns, got {parts.Length}.");
-            }
+            words.Add(ParseLine(lines[i], lineNumber: i + 1));
+        }
 
-            if (!Enum.TryParse<Article>(parts[1].Trim(), ignoreCase: true, out var article))
-            {
-                throw new FormatException($"Line {i + 1}: unknown article '{parts[1]}'.");
-            }
+        return words;
+    }
 
-            words.Add(new Word(
+    /// <summary>Empty lines and comments (#) carry no word.</summary>
+    public static bool IsSkipped(string line)
+    {
+        var trimmed = line.Trim();
+        return trimmed.Length == 0 || trimmed.StartsWith('#');
+    }
+
+    /// <summary>One word line. Throws <see cref="FormatException"/> with "Line {lineNumber}: …".</summary>
+    public static Word ParseLine(string line, int lineNumber)
+    {
+        var parts = line.Trim().Split(';');
+        if (parts.Length < 3)
+        {
+            throw new FormatException($"Line {lineNumber}: expected at least 3 columns, got {parts.Length}.");
+        }
+
+        if (!Enum.TryParse<Article>(parts[1].Trim(), ignoreCase: true, out var article))
+        {
+            throw new FormatException($"Line {lineNumber}: unknown article '{parts[1]}'.");
+        }
+
+        return new Word(
                 Text: parts[0].Trim(),
                 Article: article,
                 Translation: parts[2].Trim(),
@@ -45,10 +60,7 @@ public static class WordCsvParser
                 TranslationDe: Optional(parts, 9),
                 TranslationEs: Optional(parts, 10),
                 TranslationAr: Optional(parts, 11),
-                TranslationZh: Optional(parts, 12)));
-        }
-
-        return words;
+                TranslationZh: Optional(parts, 12));
     }
 
     private static string? Optional(string[] parts, int index) =>
