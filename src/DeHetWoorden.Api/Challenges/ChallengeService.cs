@@ -40,10 +40,12 @@ public sealed class ChallengeService(AppDbContext db, WordPicker wordPicker, Tim
         }
 
         var now = Now;
-        var activeCodes = await db.Challenges.Where(r => r.ExpiresAt > now).Select(r => r.Code).ToListAsync();
-        var code = RoomCodes.Generate(Random.Shared, activeCodes.Contains);
+        // A challenge keeps its code until the clean-up removes it, so its link still shows the results.
+        var keptSince = now - ChallengeCleanup.KeepAfterEnd;
+        var takenCodes = await db.Challenges.Where(r => r.ExpiresAt > keptSince).Select(r => r.Code).ToHashSetAsync();
+        var code = RoomCodes.Generate(Random.Shared, takenCodes.Contains);
 
-        // Codes are reused after expiry: free the old row first.
+        // Only a challenge that ended longer ago can still hold this code (the daily clean-up has not run yet).
         await db.Challenges.Where(r => r.Code == code).ExecuteDeleteAsync();
 
         var (hostToken, hostTokenHash) = HostTokens.Create();
