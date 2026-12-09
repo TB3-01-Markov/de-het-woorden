@@ -39,6 +39,7 @@
     --popup-shadow: 0 8px 24px rgba(29, 36, 51, 0.15);
     --podium-text: #fff;
     --focus-width: 3px;
+    --field-border: #e2e5ec;  /* the frame of a text field */
     --icon-plate: transparent;  /* behind status icons; light in dark themes, where dark icon parts would vanish */
     color-scheme: light;        /* form controls and scrollbars follow the theme */
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -63,7 +64,7 @@
     --de-soft: #1e2f4a;
     --het: #ff7eab;
     --het-soft: #3b1f2d;
-    --ok: #2e8a55;
+    --ok: #2b8050;
     --ok-text: #62d394;
     --bad: #ff8a80;
     --bad-fill: #c43b3b;
@@ -80,7 +81,7 @@
     --flash-ok: #173826;
     --flash-bad: #41201f;
     --highlight: #3a3220;
-    --chart-wrong: #7a3a3a;
+    --chart-wrong: #b85c5c;
     --overlay: rgba(0, 0, 0, 0.65);
     --editing-bg: #1e2635;
     --loading-track: #2d3544;
@@ -88,14 +89,21 @@
     --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     --icon-plate: #e7eaf0;
     --podium-text: #10141c;
+    --field-border: #6b7690;
     color-scheme: dark;
 }
 
-/* Light with the weak spots of the plain light theme fixed: het, error and warning text at 4.5:1 or more, dark podium digits. */
+/* Light with the weak spots of the plain light theme fixed: het, error, warning and grey text at 4.5:1 or more,
+   white text on the green and red cards at 4.5:1, dark podium digits, visible text field frames and chart bars. */
 :root[data-theme="strong"] {
-    --het: #c72a63;
+    --het: #c4245e;
     --bad: #c53030;
     --warn: #975a16;
+    --muted: #5d6577;
+    --ok: #237f48;
+    --bad-fill: #c53030;
+    --chart-wrong: #d46a6a;
+    --field-border: #7d8699;
     --podium-text: #1d2433;
 }
 
@@ -125,7 +133,7 @@
     --flash-ok: #d4f5e0;
     --flash-bad: #ffdcdc;
     --highlight: #fff1a8;
-    --chart-wrong: #e89a9a;
+    --chart-wrong: #c24b4b;
     --overlay: rgba(0, 0, 0, 0.7);
     --editing-bg: #eef3ff;
     --loading-track: #cccccc;
@@ -133,6 +141,7 @@
     --popup-shadow: 0 0 0 2px #000000;
     --podium-text: #000000;
     --focus-width: 4px;
+    --field-border: #000000;
 }
 
 /* Sepia: warm paper, softer on the eyes in the evening. */
@@ -145,7 +154,7 @@
     --line-strong: #c9b896;
     --de: #2c5a8f;
     --de-soft: #e1e2dc;
-    --het: #b4386a;
+    --het: #a8325f;
     --het-soft: #f5dfdc;
     --ok: #2f7d4a;
     --ok-text: #2b6b40;
@@ -163,10 +172,11 @@
     --flash-ok: #e1eed8;
     --flash-bad: #f4dcd3;
     --highlight: #f6e7b8;
-    --chart-wrong: #e6b8a8;
+    --chart-wrong: #bf6a55;
     --editing-bg: #f6efdf;
     --loading-track: #e0d3ba;
     --podium-text: #3b2f20;
+    --field-border: #8f7c5e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -181,7 +191,7 @@
         --de-soft: #1e2f4a;
         --het: #ff7eab;
         --het-soft: #3b1f2d;
-        --ok: #2e8a55;
+        --ok: #2b8050;
         --ok-text: #62d394;
         --bad: #ff8a80;
         --bad-fill: #c43b3b;
@@ -198,7 +208,7 @@
         --flash-ok: #173826;
         --flash-bad: #41201f;
         --highlight: #3a3220;
-        --chart-wrong: #7a3a3a;
+        --chart-wrong: #b85c5c;
         --overlay: rgba(0, 0, 0, 0.65);
         --editing-bg: #1e2635;
         --loading-track: #2d3544;
@@ -206,6 +216,7 @@
         --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         --icon-plate: #e7eaf0;
         --podium-text: #10141c;
+        --field-border: #6b7690;
         color-scheme: dark;
     }
 }
@@ -275,7 +286,7 @@ code { background: var(--code-bg); padding: 0 0.3em; border-radius: 4px; }
 .btn.tiny { min-height: 30px; padding: 0.15rem 0.55rem; font-size: 0.85rem; }
 .btn.huge { display: flex; width: 100%; min-height: 60px; font-size: 1.2rem; margin: 1rem 0; border-radius: var(--radius); }
 .input {
-    width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--line);
+    width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--field-border);
     border-radius: 10px; font: inherit; background: var(--input-bg); color: var(--ink);
 }
 .input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }

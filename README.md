@@ -28,6 +28,7 @@ or scanning a QR code — no registration needed.
   in Arabic), dates and word translations. Arabic mirrors the layout right to left, while Dutch words, sentences and
   the de/het buttons stay left to right. The Dutch interface shows no translations (full immersion). Switching takes
   effect at once, without reloading the page. The choice is remembered; the first visit uses the browser language.
+- **Colour themes** — as on the device, light, strong light, dark, high contrast and sepia (see below).
 
 ## Architecture
 
@@ -127,6 +128,41 @@ joining rooms and the account endpoints, plus a maximum number of live games in 
 leave room for a whole class behind one school IP. Behind a proxy the client IP is taken from
 `X-Forwarded-For`; if the host does not send that header, all visitors share one limit, so raise the
 values or set `RateLimits__Enabled=false`.
+
+## Colour themes
+
+The language button opens the menu *Language and theme*. The theme is applied at once and remembered on
+this device only (`localStorage` key `dhw.theme`, not synced to the account), so a phone can be dark while
+the laptop is light. Nothing saved, or a value the app does not know, means *As on the device*.
+
+| Theme | Code | What it is |
+| --- | --- | --- |
+| As on the device | `system` | light or dark, following the phone or computer setting (the default) |
+| Light | `light` | the original colours, unchanged |
+| Strong light | `strong` | light with the original weak spots fixed: darker het, error and warning text, white text on the green and red cards, grey text on switches, visible text field frames and chart bars, dark podium digits |
+| Dark | `dark` | dark backgrounds, lighter de/het colours; status icons get a light circle |
+| High contrast | `contrast` | black on white, black borders, a thicker focus ring |
+| Sepia | `sepia` | warm paper colours |
+
+The meaning of the colours is the same everywhere (de blue, het pink, right green, wrong red); the QR code
+stays dark on white and the flags keep their real colours. Every theme except the plain light one meets
+WCAG AA: `ColorContrastTests` checks the colour pairs of each theme, and the plain light theme keeps a
+listed set of old gaps on purpose (the strong light theme is the fixed version).
+
+How it works: every colour in `app.css` is a CSS variable. `:root` holds the light values, and each theme
+has a block `:root[data-theme="…"]` that overrides some of them. A small script in `index.html` sets
+`data-theme` on `<html>` before the stylesheet loads, so a dark page never flashes light; without the
+attribute, `@media (prefers-color-scheme: dark)` applies the dark block.
+
+To add a theme:
+
+1. `app.css`: a block `:root[data-theme="code"] { --bg: …; … }` with the colours that differ from light
+   (and `color-scheme: dark;` if it is a dark theme).
+2. `index.html`: the browser bar colour in `window.dhwThemes` (`code: "#rrggbb"`).
+3. `ThemeService.cs`: a line `new("code", "icon")` in `All`.
+4. `Texts.cs`: the name `theme.code` in all nine languages.
+5. Run the tests: they fail until the block, the bar colour and the names exist and the colours pass the
+   contrast checks.
 
 ## Word list
 

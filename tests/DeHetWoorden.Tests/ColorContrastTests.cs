@@ -22,25 +22,53 @@ public partial class ColorContrastTests
         ("--accent", "--card", 4.5, "links and the app name"),
         ("--on-accent", "--accent", 4.5, "text of the main button"),
         ("--accent", "--bg", 3.0, "keyboard focus ring"),
-        ("--de", "--de-soft", 3.0, "the big de button"),
-        ("--het", "--het-soft", 3.0, "the big het button"),
+        ("--de", "--de-soft", 4.5, "the de button (its label is small on a phone)"),
+        ("--het", "--het-soft", 4.5, "the het button (its label is small on a phone)"),
         ("--de", "--card", 4.5, "a de word in a list"),
         ("--het", "--card", 4.5, "a het word in a list"),
         ("--ok-text", "--card", 4.5, "green text (points, new record)"),
         ("--bad", "--card", 4.5, "error text"),
         ("--warn", "--card", 4.5, "warning text"),
-        ("--on-fill", "--ok", 3.0, "\"Correct\" on green (large)"),
-        ("--on-fill", "--bad-fill", 3.0, "\"Wrong\" on red (large)"),
+        ("--on-fill", "--ok", 4.5, "text on the green result card"),
+        ("--on-fill", "--bad-fill", 4.5, "text on the red result card"),
+        ("--ok", "--card", 3.0, "green bars of the week chart"),
+        ("--chart-wrong", "--card", 3.0, "red bars of the week chart"),
         ("--ink", "--highlight", 4.5, "own row in a leaderboard"),
+        ("--de", "--bg", 4.5, "a de word on the page"),
+        ("--het", "--bg", 4.5, "a het word on the page"),
+        ("--ok-text", "--bg", 4.5, "green text on the page"),
+        ("--bad", "--bg", 4.5, "error text on the page"),
+        ("--warn", "--bg", 4.5, "warning text on the page"),
+        ("--accent", "--accent-soft", 4.5, "the chosen page in the menu"),
+        ("--ink", "--accent-soft", 4.5, "the chosen language and theme"),
+        ("--accent", "--card", 3.0, "keyboard focus ring on a card"),
+        ("--muted", "--surface-2", 4.5, "the other options of a switch"),
+        ("--ink", "--raised", 4.5, "the chosen option of a switch"),
+        ("--ink", "--input-bg", 4.5, "typed text"),
+        ("--muted", "--input-bg", 4.5, "a hint in an empty text field"),
+        ("--field-border", "--input-bg", 3.0, "the frame of a text field"),
+        ("--field-border", "--card", 3.0, "the frame of a text field in a card"),
+        ("--ink", "--flash-ok", 4.5, "a word after a right answer"),
+        ("--ink", "--flash-bad", 4.5, "a word after a wrong answer"),
+        ("--ink", "--surface-2", 4.5, "text on grey"),
+        ("--ink", "--code-bg", 4.5, "a room code"),
+        ("--muted", "--code-bg", 4.5, "the CSV example (admin)"),
+        ("--ink", "--editing-bg", 4.5, "the word being edited (admin)"),
     ];
 
     /// <summary>
     /// The plain light theme keeps today's colours, so it keeps its known weak spots: het, error and warning
-    /// text, and white podium digits. The strong light theme is the same theme with them fixed. Any other
-    /// gap is a mistake.
+    /// text, grey text on a switch and on code, small white text on the green and red result cards, the faint
+    /// frame of a text field, pale red chart bars and white podium digits. The strong light theme is the same
+    /// theme with them fixed. Any other gap, in any theme, is a mistake.
     /// </summary>
     private static readonly string[] KnownInPlainLight =
-        ["--het on --card", "--bad on --card", "--warn on --card", "--podium-text on gold", "--podium-text on silver", "--podium-text on bronze"];
+    [
+        "--het on --card", "--het on --bg", "--het on --het-soft", "--bad on --card", "--bad on --bg", "--warn on --card", "--warn on --bg",
+        "--muted on --surface-2", "--muted on --code-bg", "--field-border on --input-bg", "--field-border on --card",
+        "--on-fill on --ok", "--on-fill on --bad-fill", "--chart-wrong on --card",
+        "--podium-text on gold", "--podium-text on silver", "--podium-text on bronze",
+    ];
 
     [Theory]
     [MemberData(nameof(Themes))]
