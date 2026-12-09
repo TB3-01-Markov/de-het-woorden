@@ -5,9 +5,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Practise Dutch articles: de or het? Points, medals and group games." />
-    <meta name="theme-color" content="#2b5c9e" />
+    <meta name="theme-color" content="#2b5c9e" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a202b" media="(prefers-color-scheme: dark)" />
     <title>De of Het?</title>
     <base href="/" />
+    <script>
+        // The colour theme, applied before the stylesheet so a dark page never flashes light.
+        // "system" (or nothing saved) leaves <html> without data-theme: the CSS then follows the device.
+        window.dhwThemes = { light: "#2b5c9e", dark: "#1a202b" }; // the browser bar colour of each theme
+        window.dhwApplyTheme = function (theme) {
+            var html = document.documentElement, bars = document.querySelectorAll('meta[name="theme-color"]');
+            if (!Object.prototype.hasOwnProperty.call(window.dhwThemes, theme)) theme = "system";
+            if (theme === "system") html.removeAttribute("data-theme"); else html.setAttribute("data-theme", theme);
+            for (var i = 0; i < bars.length; i++) {
+                var forDark = bars[i].media.indexOf("dark") >= 0;
+                bars[i].content = window.dhwThemes[theme === "system" ? (forDark ? "dark" : "light") : theme];
+            }
+            return theme;
+        };
+        try { window.dhwApplyTheme(localStorage.getItem("dhw.theme")); } catch (e) { }
+    </script>
     <link rel="stylesheet" href="css/app.css" />
     <link href="manifest.webmanifest" rel="manifest" />
     <link rel="icon" type="image/png" href="icon-192.png" />

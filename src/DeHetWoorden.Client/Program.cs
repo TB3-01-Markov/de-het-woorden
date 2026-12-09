@@ -18,6 +18,7 @@ builder.Services.AddScoped<CompetitionApi>();
 builder.Services.AddScoped<AdminApi>();
 builder.Services.AddScoped<Celebrations>();
 builder.Services.AddScoped<CompetitionRewards>();
+builder.Services.AddScoped<ThemeService>();
 builder.Services.AddScoped<Func<ILivePlayerConnection>>(sp => () => new SignalRLivePlayerConnection(sp.GetRequiredService<NavigationManager>()));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Loc>();

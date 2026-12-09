@@ -13,6 +13,12 @@ if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
 window.dhw = {
     get: (key) => { try { return localStorage.getItem(key); } catch { return null; } },
     set: (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } },
+    // Saves and applies a colour theme (see the script in index.html); returns the theme that was applied.
+    setTheme: (theme) => {
+        const applied = window.dhwApplyTheme(theme);
+        try { localStorage.setItem('dhw.theme', applied); } catch { }
+        return applied;
+    },
     remove: (key) => { try { localStorage.removeItem(key); } catch { } },
 
     canSpeak: () => 'speechSynthesis' in window,

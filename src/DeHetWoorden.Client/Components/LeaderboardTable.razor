@@ -7,10 +7,13 @@
         {
             <tr class="@(e.PublicId == OwnPublicId ? "own" : "")">
                 <td>@RankLabel(e.Rank)</td>
-                <td class="player">
-                    <StatusIcon Icon="@StatusLevels.IconFor(e.StatusLevel)" Size="20" />
-                    <span>@e.Nickname</span>
-                    @if (ShowFinished && !e.Finished) { <span class="muted small">@L["board.playing"]</span> }
+                @* The flex box goes inside the cell: a cell that is itself a flex box is shorter than its row. *@
+                <td>
+                    <span class="player">
+                        <StatusIcon Icon="@StatusLevels.IconFor(e.StatusLevel)" Size="20" />
+                        <span>@e.Nickname</span>
+                        @if (ShowFinished && !e.Finished) { <span class="muted small">@L["board.playing"]</span> }
+                    </span>
                 </td>
                 <td class="num">@e.Score</td>
                 <td class="num">@L["common.seconds", (e.TotalResponseMs / 1000.0).ToString("0.0")]</td>

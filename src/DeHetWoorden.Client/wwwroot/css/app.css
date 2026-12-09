@@ -38,9 +38,95 @@
     --flag-ring: rgba(0, 0, 0, 0.12);
     --popup-shadow: 0 8px 24px rgba(29, 36, 51, 0.15);
     --podium-text: #fff;
+    --icon-plate: transparent;  /* behind status icons; light in dark themes, where dark icon parts would vanish */
+    color-scheme: light;        /* form controls and scrollbars follow the theme */
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--ink);
     background: var(--bg);
+}
+
+/*
+ * Themes. <html> carries data-theme="dark" (or another theme) when the player chose one on this device;
+ * without it the page follows the device: the light colours above, or the dark ones below in dark mode.
+ * index.html sets the attribute before this file loads, so nothing flashes. The dark block appears twice
+ * (chosen, and from the device setting); a test keeps the two copies equal.
+ */
+:root[data-theme="dark"] {
+    --bg: #10141c;
+    --card: #1a202b;
+    --ink: #e7eaf0;
+    --muted: #a2aabb;
+    --line: #2d3544;
+    --line-strong: #46516a;
+    --de: #7eaaf5;
+    --de-soft: #1e2f4a;
+    --het: #ff7eab;
+    --het-soft: #3b1f2d;
+    --ok: #2e8a55;
+    --ok-text: #62d394;
+    --bad: #ff8a80;
+    --bad-fill: #c43b3b;
+    --warn: #f0b45a;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    --accent: #7eaaf5;
+    --accent-soft: #22324d;
+    --on-accent: #0b1220;
+    --surface-2: #262d3a;
+    --chip-x-bg: #2d3544;
+    --code-bg: #262d3a;
+    --input-bg: #121722;
+    --raised: #323b4c;
+    --flash-ok: #173826;
+    --flash-bad: #41201f;
+    --highlight: #3a3220;
+    --chart-wrong: #7a3a3a;
+    --overlay: rgba(0, 0, 0, 0.65);
+    --editing-bg: #1e2635;
+    --loading-track: #2d3544;
+    --flag-ring: rgba(255, 255, 255, 0.25);
+    --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --icon-plate: #e7eaf0;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        --bg: #10141c;
+        --card: #1a202b;
+        --ink: #e7eaf0;
+        --muted: #a2aabb;
+        --line: #2d3544;
+        --line-strong: #46516a;
+        --de: #7eaaf5;
+        --de-soft: #1e2f4a;
+        --het: #ff7eab;
+        --het-soft: #3b1f2d;
+        --ok: #2e8a55;
+        --ok-text: #62d394;
+        --bad: #ff8a80;
+        --bad-fill: #c43b3b;
+        --warn: #f0b45a;
+        --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        --accent: #7eaaf5;
+        --accent-soft: #22324d;
+        --on-accent: #0b1220;
+        --surface-2: #262d3a;
+        --chip-x-bg: #2d3544;
+        --code-bg: #262d3a;
+        --input-bg: #121722;
+        --raised: #323b4c;
+        --flash-ok: #173826;
+        --flash-bad: #41201f;
+        --highlight: #3a3220;
+        --chart-wrong: #7a3a3a;
+        --overlay: rgba(0, 0, 0, 0.65);
+        --editing-bg: #1e2635;
+        --loading-track: #2d3544;
+        --flag-ring: rgba(255, 255, 255, 0.25);
+        --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        --icon-plate: #e7eaf0;
+        color-scheme: dark;
+    }
 }
 
 * { box-sizing: border-box; }
@@ -83,6 +169,8 @@ code { background: var(--code-bg); padding: 0 0.3em; border-radius: 4px; }
 .nav { display: flex; gap: 0.2rem; order: 3; width: 100%; overflow-x: auto; }
 .nav a { padding: 0.35rem 0.7rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .nav a.active { background: var(--accent-soft); color: var(--accent); }
+/* A circle drawn behind the icon, not border-radius: that would clip the corners of the drawing. */
+.status-icon { background: radial-gradient(circle closest-side, var(--icon-plate) 112%, transparent 114%); }
 .mini-status { margin-inline-start: auto; display: flex; align-items: center; gap: 0.3rem; text-decoration: none; color: var(--ink); font-weight: 700; }
 .page { max-width: 760px; margin: 0 auto; padding: 1rem 1rem 4rem; }
 
