@@ -25,4 +25,5 @@ builder.Services.AddSingleton<Loc>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<Loc>().InitializeAsync(); // language + culture before the first render
+await host.Services.GetRequiredService<ThemeService>().LoadAsync(); // which theme the menu shows as chosen
 await host.RunAsync();

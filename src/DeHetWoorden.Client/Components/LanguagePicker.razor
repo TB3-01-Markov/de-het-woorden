@@ -1,7 +1,10 @@
-@* Language picker with flags. A custom list, because a native <select> cannot show pictures. *@
+@* Language and theme menu.
+   Languages: a custom list with flags, because a native <select> cannot show pictures; choosing one closes the menu.
+   Themes: applied at once and the menu stays open, so the player can try them one after another. *@
+@inject ThemeService Theme
 <div class="lang-picker" @onkeydown="OnKey">
-    <button type="button" class="lang-button" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")"
-            aria-label="@L["lang.label"]: @L.Current.Name" title="@L["lang.label"]" @onclick="() => _open = !_open">
+    <button type="button" class="lang-button" aria-haspopup="dialog" aria-expanded="@(_open ? "true" : "false")"
+            aria-label="@L["lang.menu"]: @L.Current.Name, @ThemeName(Theme.Current)" title="@L["lang.menu"]" @onclick="() => _open = !_open">
         <Flag Code="@L.Current.Flag" />
         <span>@L.Current.Label</span>
         <span class="caret" aria-hidden="true">▾</span>
@@ -9,24 +12,42 @@
     @if (_open)
     {
         <div class="lang-backdrop" @onclick="() => _open = false"></div>
-        <ul class="lang-list" role="listbox" aria-label="@L["lang.label"]">
-            @foreach (var lang in Loc.Languages)
-            {
-                var selected = lang.Code == L.Language;
-                <li role="option" aria-selected="@(selected ? "true" : "false")">
-                    <button type="button" class="@(selected ? "selected" : "")" @onclick="() => ChooseAsync(lang.Code)">
-                        <Flag Code="@lang.Flag" />
-                        <strong>@lang.Label</strong>
-                        <span>@lang.Name</span>
-                    </button>
-                </li>
-            }
-        </ul>
+        <div class="lang-menu" role="dialog" aria-label="@L["lang.menu"]">
+            <ul class="lang-list" role="listbox" aria-label="@L["lang.label"]">
+                @foreach (var lang in Loc.Languages)
+                {
+                    var selected = lang.Code == L.Language;
+                    <li role="option" aria-selected="@(selected ? "true" : "false")">
+                        <button type="button" class="@(selected ? "selected" : "")" @onclick="() => ChooseAsync(lang.Code)">
+                            <Flag Code="@lang.Flag" />
+                            <strong>@lang.Label</strong>
+                            <span>@lang.Name</span>
+                        </button>
+                    </li>
+                }
+            </ul>
+            <div class="theme-section">
+                <div class="theme-label" aria-hidden="true">@L["theme.label"]</div>
+                <div class="theme-list" role="radiogroup" aria-label="@L["theme.label"]">
+                    @foreach (var theme in ThemeService.All)
+                    {
+                        var chosen = theme.Code == Theme.Current;
+                        <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")" class="@(chosen ? "selected" : "")"
+                                data-theme-code="@theme.Code" @onclick="() => Theme.SetAsync(theme.Code)">
+                            <span class="theme-icon" aria-hidden="true">@theme.Icon</span>
+                            <span>@ThemeName(theme.Code)</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
     }
 </div>
 
 @code {
     private bool _open;
+
+    private string ThemeName(string code) => L["theme." + code];
 
     private async Task ChooseAsync(string code)
     {

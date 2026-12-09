@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using DeHetWoorden.Client.I18n;
+using DeHetWoorden.Client.Services;
 using DeHetWoorden.Core.Achievements;
 using DeHetWoorden.Core.Contracts;
 using DeHetWoorden.Core.Words;
@@ -79,9 +80,10 @@ public partial class TextKeysTests
         Assert.All(Loc.Languages, l => Assert.False(string.IsNullOrEmpty(anyText.For(l.Code)), l.Code));
     }
 
-    /// <summary>Keys put together in code from lists in Core: error codes, rules, medals, medal tiers.</summary>
+    /// <summary>Keys put together in code from lists: error codes, rules, medals, medal tiers (Core), themes (client).</summary>
     private static IEnumerable<string> KeysBuiltAtRunTime() =>
         ErrorCodes.All.Select(code => "err." + code)
+            .Concat(ThemeService.All.Select(t => "theme." + t.Code))
             .Concat(Rules.All.SelectMany(r => new[] { $"rule.{r.Tag}.title", $"rule.{r.Tag}.text" }))
             .Concat(Medals.All.Select(a => "medal." + a.Code))
             .Concat(Enumerable.Range(1, 3).SelectMany(tier => new[] { $"tier.{tier}", $"medal.tierLabel.{tier}" }));

@@ -451,11 +451,21 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .lang-button .caret { color: var(--muted); font-size: 0.75rem; }
 .flag { display: block; border-radius: 2px; box-shadow: 0 0 0 1px var(--flag-ring); flex: none; }
 .lang-backdrop { position: fixed; inset: 0; z-index: 20; }
-.lang-list { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 21; list-style: none; margin: 0; padding: 0.3rem; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--popup-shadow); }
+/* The menu is 260 px wide: it fits beside the language button on a 360 px phone, in both directions. A short
+   screen scrolls the menu itself, since the header it hangs from stays on screen. */
+.lang-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 21; width: 260px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); overflow-y: auto; padding: 0.3rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--popup-shadow); }
+.lang-list { list-style: none; margin: 0; padding: 0; }
 .lang-list button { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 42px; padding: 0.4rem 0.6rem; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 .lang-list button:hover, .lang-list button:focus-visible { background: var(--bg); }
 .lang-list button.selected { background: var(--accent-soft); }
 .lang-list button strong { width: 2.2em; }
+.theme-section { border-top: 1px solid var(--line); margin-top: 0.3rem; padding-top: 0.45rem; }
+.theme-label { padding: 0 0.6rem 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.theme-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; }
+.theme-list button { display: flex; align-items: center; gap: 0.4rem; min-height: 42px; padding: 0.3rem 0.5rem; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 0.85rem; line-height: 1.2; text-align: start; cursor: pointer; }
+.theme-list button:hover, .theme-list button:focus-visible { background: var(--bg); }
+.theme-list button.selected { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.theme-icon { font-size: 1.1rem; }
 @media (max-width: 699px) { .lang-picker { margin-inline-start: auto; } .mini-status { margin-inline-start: 0.4rem; } }
 /* Longer menu labels (fr, nl, uk): wrap instead of cutting off on phones */
 @media (max-width: 699px) { .nav { flex-wrap: wrap; overflow-x: visible; } .nav a { padding: 0.3rem 0.6rem; } }

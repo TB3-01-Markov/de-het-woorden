@@ -33,6 +33,7 @@ public abstract class ClientTestBase : BunitContext
         Services.AddScoped<AdminApi>();
         Services.AddScoped<Celebrations>();
         Services.AddScoped<CompetitionRewards>();
+        Services.AddScoped<ThemeService>();
         Services.AddScoped<Func<ILivePlayerConnection>>(sp => () => NewLiveConnection(sp));
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<Loc>();
@@ -40,6 +41,7 @@ public abstract class ClientTestBase : BunitContext
         // What Program.cs and MainLayout do before the first page renders.
         Services.GetRequiredService<Loc>().InitializeAsync().GetAwaiter().GetResult();
         Services.GetRequiredService<PlayerStore>().LoadAsync().GetAwaiter().GetResult();
+        Services.GetRequiredService<ThemeService>().LoadAsync().GetAwaiter().GetResult();
     }
 
     protected FakeServer Server { get; } = new();
