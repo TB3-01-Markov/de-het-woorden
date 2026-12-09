@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using DeHetWoorden.Client.Services;
 
 namespace DeHetWoorden.Tests;
@@ -7,7 +8,7 @@ namespace DeHetWoorden.Tests;
 /// Text and controls stay readable in every theme (WCAG AA): normal text at least 4.5:1, large or bold text,
 /// borders and the focus ring at least 3:1, on the backgrounds they are used on.
 /// </summary>
-public class ColorContrastTests
+public partial class ColorContrastTests
 {
     public static TheoryData<string> Themes => [.. ThemeService.All.Select(t => t.Code).Where(c => c is not ThemeService.System)];
 
@@ -34,10 +35,12 @@ public class ColorContrastTests
     ];
 
     /// <summary>
-    /// The plain light theme keeps today's colours, so it keeps three known weak spots; the strong light
-    /// theme is the same theme with them fixed. Any other gap is a mistake.
+    /// The plain light theme keeps today's colours, so it keeps its known weak spots: het, error and warning
+    /// text, and white podium digits. The strong light theme is the same theme with them fixed. Any other
+    /// gap is a mistake.
     /// </summary>
-    private static readonly string[] KnownInPlainLight = ["--het on --card", "--bad on --card", "--warn on --card"];
+    private static readonly string[] KnownInPlainLight =
+        ["--het on --card", "--bad on --card", "--warn on --card", "--podium-text on gold", "--podium-text on silver", "--podium-text on bronze"];
 
     [Theory]
     [MemberData(nameof(Themes))]
@@ -49,6 +52,25 @@ public class ColorContrastTests
             .Select(p => (p, Ratio: Contrast(colours[p.Text], colours[p.Background])))
             .Where(x => x.Ratio < x.p.Minimum)
             .Select(x => $"{x.p.Text} on {x.p.Background}")
+            .Where(gap => theme != "light" || !KnownInPlainLight.Contains(gap))
+            .ToList();
+
+        Assert.Empty(gaps);
+    }
+
+    /// <summary>The big rank digits (bold, large text: 3:1) on the gold, silver and bronze blocks, which look the same in every theme.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Theme_PodiumDigitsAreReadable(string theme)
+    {
+        var css = Stylesheet.Read();
+        var digits = Stylesheet.Colours(css, theme)["--podium-text"];
+        var blocks = PodiumBlock().Matches(css).ToDictionary(m => m.Groups["rank"].Value switch { "1" => "gold", "2" => "silver", _ => "bronze" }, m => m.Groups["colour"].Value);
+
+        Assert.Equal(3, blocks.Count);
+        var gaps = blocks
+            .Where(b => Contrast(digits, b.Value) < 3.0)
+            .Select(b => $"--podium-text on {b.Key}")
             .Where(gap => theme != "light" || !KnownInPlainLight.Contains(gap))
             .ToList();
 
@@ -85,4 +107,7 @@ public class ColorContrastTests
 
         return (0.2126 * Channel(0)) + (0.7152 * Channel(2)) + (0.0722 * Channel(4));
     }
+
+    [GeneratedRegex(@"\.podium \.rank-(?<rank>[123]) \.block \{[^}]*background: (?<colour>#[0-9a-fA-F]{6})")]
+    private static partial Regex PodiumBlock();
 }

@@ -38,6 +38,7 @@
     --flag-ring: rgba(0, 0, 0, 0.12);
     --popup-shadow: 0 8px 24px rgba(29, 36, 51, 0.15);
     --podium-text: #fff;
+    --focus-width: 3px;
     --icon-plate: transparent;  /* behind status icons; light in dark themes, where dark icon parts would vanish */
     color-scheme: light;        /* form controls and scrollbars follow the theme */
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -86,7 +87,86 @@
     --flag-ring: rgba(255, 255, 255, 0.25);
     --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     --icon-plate: #e7eaf0;
+    --podium-text: #10141c;
     color-scheme: dark;
+}
+
+/* Light with the weak spots of the plain light theme fixed: het, error and warning text at 4.5:1 or more, dark podium digits. */
+:root[data-theme="strong"] {
+    --het: #c72a63;
+    --bad: #c53030;
+    --warn: #975a16;
+    --podium-text: #1d2433;
+}
+
+/* High contrast: black on white, black borders, darker colours, a thicker focus ring. */
+:root[data-theme="contrast"] {
+    --bg: #ffffff;
+    --card: #ffffff;
+    --ink: #000000;
+    --muted: #333333;
+    --line: #000000;
+    --line-strong: #000000;
+    --de: #0a3a8c;
+    --de-soft: #d6e4ff;
+    --het: #9e0b45;
+    --het-soft: #ffd9e8;
+    --ok: #0b6b35;
+    --ok-text: #0b6b35;
+    --bad: #a3001b;
+    --bad-fill: #a3001b;
+    --warn: #6b4300;
+    --shadow: 0 0 0 2px #000000;
+    --accent: #0a3a8c;
+    --accent-soft: #d6e4ff;
+    --surface-2: #e6e6e6;
+    --chip-x-bg: #e6e6e6;
+    --code-bg: #eeeeee;
+    --flash-ok: #d4f5e0;
+    --flash-bad: #ffdcdc;
+    --highlight: #fff1a8;
+    --chart-wrong: #e89a9a;
+    --overlay: rgba(0, 0, 0, 0.7);
+    --editing-bg: #eef3ff;
+    --loading-track: #cccccc;
+    --flag-ring: rgba(0, 0, 0, 0.6);
+    --popup-shadow: 0 0 0 2px #000000;
+    --podium-text: #000000;
+    --focus-width: 4px;
+}
+
+/* Sepia: warm paper, softer on the eyes in the evening. */
+:root[data-theme="sepia"] {
+    --bg: #f3ead7;
+    --card: #fbf6ea;
+    --ink: #3b2f20;
+    --muted: #6b5a44;
+    --line: #e0d3ba;
+    --line-strong: #c9b896;
+    --de: #2c5a8f;
+    --de-soft: #e1e2dc;
+    --het: #b4386a;
+    --het-soft: #f5dfdc;
+    --ok: #2f7d4a;
+    --ok-text: #2b6b40;
+    --bad: #b23a2e;
+    --bad-fill: #b23a2e;
+    --warn: #8a5a12;
+    --shadow: 0 2px 10px rgba(70, 50, 20, 0.08);
+    --accent: #2c5a8f;
+    --accent-soft: #e3e3df;
+    --surface-2: #e9dfca;
+    --chip-x-bg: #e9dfca;
+    --code-bg: #ece2cd;
+    --input-bg: #fffaf0;
+    --raised: #fffaf0;
+    --flash-ok: #e1eed8;
+    --flash-bad: #f4dcd3;
+    --highlight: #f6e7b8;
+    --chart-wrong: #e6b8a8;
+    --editing-bg: #f6efdf;
+    --loading-track: #e0d3ba;
+    --podium-text: #3b2f20;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -125,6 +205,7 @@
         --flag-ring: rgba(255, 255, 255, 0.25);
         --popup-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         --icon-plate: #e7eaf0;
+        --podium-text: #10141c;
         color-scheme: dark;
     }
 }
@@ -136,7 +217,7 @@ a { color: var(--accent); }
 h1 { font-size: 1.6rem; margin: 0.6rem 0 0.8rem; }
 h1:focus { outline: none; }
 /* A clear ring for keyboard users; a mouse click does not show it. */
-a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: var(--focus-width) solid var(--accent); outline-offset: 2px; }
 h2 { font-size: 1.15rem; margin: 1.6rem 0 0.6rem; }
 p { line-height: 1.5; }
 code { background: var(--code-bg); padding: 0 0.3em; border-radius: 4px; }

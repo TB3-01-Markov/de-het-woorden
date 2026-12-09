@@ -12,7 +12,7 @@
     <script>
         // The colour theme, applied before the stylesheet so a dark page never flashes light.
         // "system" (or nothing saved) leaves <html> without data-theme: the CSS then follows the device.
-        window.dhwThemes = { light: "#2b5c9e", dark: "#1a202b" }; // the browser bar colour of each theme
+        window.dhwThemes = { light: "#2b5c9e", strong: "#2b5c9e", dark: "#1a202b", contrast: "#0a3a8c", sepia: "#2c5a8f" }; // the browser bar colour of each theme
         window.dhwApplyTheme = function (theme) {
             var html = document.documentElement, bars = document.querySelectorAll('meta[name="theme-color"]');
             if (!Object.prototype.hasOwnProperty.call(window.dhwThemes, theme)) theme = "system";
