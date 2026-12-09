@@ -131,7 +131,10 @@ values or set `RateLimits__Enabled=false`.
 
 ## Colour themes
 
-The language button opens the menu *Language and theme*. The theme is applied at once and remembered on
+Where the header has room — phones from 390 px wide and screens from 850 px — the theme has its own button
+next to the language; on narrower screens (and from 700 to 849 px, where the menu links share the header
+row) the themes are at the bottom of the language menu. The switch between the two is pure CSS, so turning
+a phone or resizing a window just works. The theme is applied at once and remembered on
 this device only (`localStorage` key `dhw.theme`, not synced to the account), so a phone can be dark while
 the laptop is light. Nothing saved, or a value the app does not know, means *As on the device*.
 

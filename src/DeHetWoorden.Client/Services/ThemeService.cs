@@ -28,12 +28,16 @@ public sealed class ThemeService(IJSRuntime js)
 
     public string Current { get; private set; } = System;
 
+    /// <summary>The theme changed: the theme button and both theme lists show the new choice.</summary>
+    public event Action? Changed;
+
     public async Task LoadAsync() => Current = Normalize(await js.InvokeAsync<string?>("dhw.get", "dhw.theme"));
 
     public async Task SetAsync(string theme)
     {
         Current = Normalize(theme);
         await js.InvokeVoidAsync("dhw.setTheme", Current);
+        Changed?.Invoke();
     }
 
     /// <summary>A known theme, or "system" for nothing saved or a value this version does not know.</summary>

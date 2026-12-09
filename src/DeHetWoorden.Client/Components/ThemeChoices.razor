@@ -1,0 +1,26 @@
+@* The six themes as a radio group: in the language menu on narrow screens, in the theme menu on wide ones.
+   A theme applies at once; the menu stays open, so the player can try them one after another. *@
+@implements IDisposable
+@inject ThemeService Theme
+<div class="theme-section">
+    <div class="theme-label" aria-hidden="true">@L["theme.label"]</div>
+    <div class="theme-list" role="radiogroup" aria-label="@L["theme.label"]">
+        @foreach (var theme in ThemeService.All)
+        {
+            var chosen = theme.Code == Theme.Current;
+            <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")" class="@(chosen ? "selected" : "")"
+                    data-theme-code="@theme.Code" @onclick="() => Theme.SetAsync(theme.Code)">
+                <span class="theme-icon" aria-hidden="true">@theme.Icon</span>
+                <span>@L["theme." + theme.Code]</span>
+            </button>
+        }
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized() => Theme.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Theme.Changed -= Refresh;
+}

@@ -1,0 +1,34 @@
+@* The theme button in the header, shown only where the header has room for it (see app.css);
+   elsewhere the themes are part of the language menu. The icon shows the chosen theme. *@
+@implements IDisposable
+@inject ThemeService Theme
+<div class="theme-picker" @onkeydown="OnKey">
+    <button type="button" class="theme-button" aria-expanded="@(_open ? "true" : "false")" title="@L["theme.label"]" @onclick="() => _open = !_open">
+        <span aria-hidden="true">@Current.Icon</span>
+        <span class="visually-hidden">@L["theme.label"]: @L["theme." + Current.Code]</span>
+    </button>
+    @if (_open)
+    {
+        <div class="lang-backdrop" @onclick="() => _open = false"></div>
+        <div class="theme-menu">
+            <ThemeChoices />
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    private ThemeOption Current => ThemeService.All.First(t => t.Code == Theme.Current);
+
+    protected override void OnInitialized() => Theme.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = false;
+    }
+
+    public void Dispose() => Theme.Changed -= Refresh;
+}

@@ -13,6 +13,7 @@
         <NavLink href="account">@(Auth.IsLoggedIn ? L["nav.account"] : L["nav.login"])</NavLink>
     </nav>
     <LanguagePicker />
+    <ThemePicker />
     @if (_state is not null)
     {
         <a class="mini-status" href="stats" title="@L["nav.stats"]">
