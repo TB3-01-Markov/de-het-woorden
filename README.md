@@ -29,6 +29,8 @@ or scanning a QR code — no registration needed.
   the de/het buttons stay left to right. The Dutch interface shows no translations (full immersion). Switching takes
   effect at once, without reloading the page. The choice is remembered; the first visit uses the browser language.
 - **Colour themes** — as on the device, light, strong light, dark, high contrast and sepia (see below).
+- **Theory** — two short lessons (what de and het are; what the article changes) and a dictionary of all words with
+  the player's own progress, in all nine languages (see below).
 
 ## Architecture
 
@@ -167,6 +169,36 @@ To add a theme:
 5. Run the tests: they fail until the block, the bar colour and the names exist and the colours pass the
    contrast checks.
 
+## Theory
+
+The home page has a *Theory* section below *Play with others*:
+
+- **What are de and het?** (`/theory/basics`) — the two genders, rules without exceptions (plural, diminutives),
+  hints with links to the rule cards, compound words, words with two articles, Belgium and the Netherlands.
+- **What the article changes** (`/theory/grammar`) — a de-word next to a het-word: deze/dit, die/dat, the adjective
+  ending (een groot boek), welk/welke, ons/onze, hij/het. A table on a laptop, one card per row on a phone.
+- **Dictionary** (`/theory/words`) — every word of the app from the live word list, filtered by article, topic or
+  search (Dutch or translation), with the player's own progress per word.
+
+The Dutch interface shows the lessons in simple Dutch without translations. Everything works offline.
+
+Where the content lives (`src/DeHetWoorden.Client/Theory`):
+
+- `TheoryLessons.cs` — the structure of the lessons as typed blocks (heading, paragraph, tip, list item with rule
+  links, examples, comparison table, buttons) and all their Dutch, written once for every language. Markup without
+  HTML: `**bold**`, `{de}` / `{het}` for an article (shown in its colour, checked by the tests).
+- `TheoryTexts.<Language>.cs` — the text around the Dutch for one language, keyed by block id. A text refers to
+  the Dutch of its block as `{0}`, `{1}`…, so every language can follow its own word order.
+- Lesson titles, buttons and the dictionary's labels are ordinary interface texts in `Texts.cs`.
+
+`TheoryContentTests` check that every language has every text and nothing more, that each text uses exactly the
+Dutch of its block, that each language is in its own script, and that every article in the lessons matches the
+word list (plurals never take het).
+
+To add a lesson: add a `Lesson` to `TheoryLessons` (and to `All`), its texts to every `TheoryTexts` file, and its
+title and subtitle (`theory.<slug>`, `theory.<slug>.sub`) to `Texts.cs`; the tile, the page and "previous / next"
+follow. To add a language: a new `TheoryTexts.<Language>.cs`, an entry in `TheoryTexts.Languages` and `For`.
+
 ## Word list
 
 `src/DeHetWoorden.Core/Data/words.csv`, semicolon-separated: `text;article;translation;example;topic;rule`.
@@ -175,6 +207,7 @@ It seeds the database on first run; after that the admin page manages the words.
 ## Ideas for later
 
 - More words (A2–B1 frequency list) and translations into other languages
+- A "listen" button in the dictionary and for the lesson examples; show 🔊 only on devices that have a Dutch voice
 - Deployment to Azure App Service with a GitHub Actions workflow
 
 User stories and acceptance criteria: [docs/user-stories.md](docs/user-stories.md).
