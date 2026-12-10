@@ -9,7 +9,8 @@
 }
 else
 {
-    var index = TheoryLessons.All.ToList().IndexOf(_lesson);
+    var order = TheoryLessons.Order;
+    var index = order.ToList().IndexOf(_lesson.Slug);
     var texts = TheoryTexts.For(L.Language);
     var translated = L.Language != "nl"; // the Dutch interface shows no translations, as everywhere in the app
 
@@ -104,11 +105,11 @@ else
         <nav class="lesson-nav">
             @if (index > 0)
             {
-                <a rel="prev" href="theory/@TheoryLessons.All[index - 1].Slug">@L["theory.prev"]</a>
+                <a rel="prev" href="theory/@order[index - 1]">@L["theory.prev"]</a>
             }
-            @if (index < TheoryLessons.All.Count - 1)
+            @if (index < order.Count - 1)
             {
-                <a rel="next" class="next" href="theory/@TheoryLessons.All[index + 1].Slug">@L["theory.next"]</a>
+                <a rel="next" class="next" href="theory/@order[index + 1]">@L["theory.next"]</a>
             }
         </nav>
     </article>

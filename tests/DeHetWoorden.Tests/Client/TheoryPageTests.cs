@@ -17,7 +17,8 @@ public class TheoryPageTests : ClientTestBase
         var headings = home.FindAll("section h2").Select(h => h.TextContent).ToList();
         Assert.Equal(["More ways to practise", "Play with others", "Theory"], headings.TakeLast(3));
         var tiles = home.FindAll("section:last-of-type a.tile").Select(a => a.GetAttribute("href")).ToList();
-        Assert.Equal(["theory/basics", "theory/grammar"], tiles);
+        Assert.Equal(["theory/basics", "theory/grammar", "theory/words"], tiles);
+        home.WaitForAssertion(() => Assert.Equal("43 words", home.Find("a.tile[href='theory/words'] span").TextContent));
     }
 
     [Fact]
@@ -25,7 +26,7 @@ public class TheoryPageTests : ClientTestBase
     {
         var hub = Render<TheoryPage>();
         Assert.Equal("Theory", hub.Find("h1").TextContent);
-        Assert.Equal(2, hub.FindAll("a.tile").Count);
+        Assert.Equal(3, hub.FindAll("a.tile").Count);
 
         var unknown = Render<TheoryPage>(p => p.Add(c => c.Slug, "nope"));
         Assert.Equal("Theory", unknown.Find("h1").TextContent);
@@ -99,6 +100,7 @@ public class TheoryPageTests : ClientTestBase
         Assert.Equal("train/sentences", grammar.Find(".lesson-actions a").GetAttribute("href"));
         Assert.Equal("Practise In a sentence", grammar.Find(".lesson-actions a").TextContent);
         Assert.Equal("theory/basics", grammar.Find(".lesson-nav a[rel=prev]").GetAttribute("href"));
+        Assert.Equal("theory/words", grammar.Find(".lesson-nav a[rel=next]").GetAttribute("href"));
         Assert.Equal(10, grammar.FindAll(".compare tbody tr").Count);
     }
 

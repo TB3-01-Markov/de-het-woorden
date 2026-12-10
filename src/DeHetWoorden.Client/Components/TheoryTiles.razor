@@ -1,7 +1,15 @@
 @* The parts of the Theory section as tiles: on the home page and on /theory. *@
+@inject WordService Words
 <div class="tiles">
     @foreach (var lesson in TheoryLessons.All)
     {
         <a class="tile" href="theory/@lesson.Slug"><strong>@L["theory." + lesson.Slug]</strong><span>@L["theory." + lesson.Slug + ".sub"]</span></a>
     }
+    <a class="tile" href="theory/@TheoryLessons.DictionarySlug"><strong>@L["theory.words"]</strong><span>@(_wordCount is { } count ? L.Plural("common.words", count) : "")</span></a>
 </div>
+
+@code {
+    private int? _wordCount;
+
+    protected override async Task OnInitializedAsync() => _wordCount = (await Words.GetAsync()).Count;
+}

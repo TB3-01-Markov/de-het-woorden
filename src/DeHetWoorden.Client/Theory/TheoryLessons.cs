@@ -5,7 +5,8 @@ namespace DeHetWoorden.Client.Theory;
 
 /// <summary>
 /// The two reading lessons of the Theory section, with all their Dutch. The texts around the Dutch are in
-/// TheoryTexts.{Language}.cs. The third part of the section, the dictionary, is built from the word list.
+/// TheoryTexts.{Language}.cs. The third part of the section, the dictionary (Pages/Dictionary.razor), is built
+/// from the word list.
 /// </summary>
 public static class TheoryLessons
 {
@@ -140,6 +141,12 @@ public static class TheoryLessons
 
     /// <summary>The lessons in reading order.</summary>
     public static readonly IReadOnlyList<Lesson> All = [Basics, Grammar];
+
+    /// <summary>Address of the dictionary (/theory/words), the part of the section that follows the lessons.</summary>
+    public const string DictionarySlug = "words";
+
+    /// <summary>The parts of the section in reading order, for "previous / next": the lessons, then the dictionary.</summary>
+    public static readonly IReadOnlyList<string> Order = [.. All.Select(l => l.Slug), DictionarySlug];
 
     public static Lesson? Find(string? slug) => All.FirstOrDefault(l => l.Slug == slug);
 

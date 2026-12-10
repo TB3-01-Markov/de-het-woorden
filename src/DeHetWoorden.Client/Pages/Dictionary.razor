@@ -1,0 +1,134 @@
+@page "/theory/words"
+@inject WordService Words
+@inject PlayerStore Store
+
+@* The dictionary of the Theory section: every word of the app with its article, from the same live word list as
+   the training (what the admin adds or fixes shows up here by itself), with the player's own progress per word. *@
+
+<PageTitle>@L["theory.words"] — De of Het?</PageTitle>
+<a class="muted" href="theory">@L["theory.all"]</a>
+<h1>@L["theory.words"]</h1>
+
+@if (_words is null)
+{
+    <p class="muted">@L["common.loading"]</p>
+}
+else
+{
+    var shown = Shown().ToList();
+    var translated = L.Language != "nl"; // the Dutch interface shows no translations, as everywhere in the app
+
+    <div class="word-filters">
+        <div class="segmented" role="group" aria-label="@L["words.filter"]">
+            <button type="button" class="@(_article is null ? "active" : "")" aria-pressed="@(_article is null ? "true" : "false")" @onclick="() => _article = null">@L["words.all"]</button>
+            @foreach (var article in new[] { Article.De, Article.Het })
+            {
+                var chosen = _article == article;
+                <button type="button" class="@(chosen ? "active" : "")" aria-pressed="@(chosen ? "true" : "false")" data-article="@Name(article)" @onclick="() => _article = article"><bdi lang="nl" dir="ltr">@Name(article)</bdi></button>
+            }
+        </div>
+        <select class="input" aria-label="@L["form.topic"]" @bind="_topic">
+            <option value="">@L["form.allTopics"]</option>
+            @foreach (var topic in _topics)
+            {
+                <option value="@topic">@Capitalize(topic)</option>
+            }
+        </select>
+        <input class="input" type="search" placeholder="@L["words.search"]" aria-label="@L["words.search"]" @bind="_query" @bind:event="oninput" />
+    </div>
+
+    <p class="muted" aria-live="polite">@L["words.summary", L.Plural("common.words", shown.Count), shown.Count(w => w.Article == Article.De), shown.Count(w => w.Article == Article.Het)]</p>
+
+    @if (shown.Count == 0)
+    {
+        <p class="words-none">@L["words.none"]</p>
+    }
+    else
+    {
+        <ul class="word-list">
+            @foreach (var word in shown)
+            {
+                var status = StatusOf(word);
+                <li>
+                    <span class="dict-word"><bdi class="nl" lang="nl" dir="ltr"><span class="@Name(word.Article)">@Name(word.Article)</span> @word.Text</bdi>@if (translated && L.Translation(word) is { } translation)
+                    {
+                        <span class="muted"> — @translation</span>
+                    }</span>
+                    <span class="word-status @status">@StatusText(status)</span>
+                </li>
+            }
+        </ul>
+    }
+
+    <div class="lesson-actions">
+        @if (!string.IsNullOrEmpty(_topic))
+        {
+            <a class="btn primary" href="@TrainingLinks.For(TrainingMode.Topic, _topic)">@L["rules.practise", Capitalize(_topic)]</a>
+        }
+        @if (Store.State.OpenMistakeCount() > 0)
+        {
+            <a class="btn" href="@TrainingLinks.For(TrainingMode.Mistakes)">@L["home.mistakes"]</a>
+        }
+    </div>
+
+    <nav class="lesson-nav">
+        <a rel="prev" href="theory/@TheoryLessons.All[^1].Slug">@L["theory.prev"]</a>
+    </nav>
+}
+
+@code {
+    private IReadOnlyList<Word>? _words;
+    private IReadOnlyList<string> _topics = [];
+    private Article? _article;
+    private string _topic = "";
+    private string _query = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _words = (await Words.GetAsync()).OrderBy(w => w.Text, StringComparer.OrdinalIgnoreCase).ToList();
+        _topics = await Words.TopicsAsync();
+    }
+
+    /// <summary>The words that pass the article, topic and search filters.</summary>
+    private IEnumerable<Word> Shown()
+    {
+        var query = Query();
+        return _words!.Where(w =>
+            (_article is null || w.Article == _article)
+            && (string.IsNullOrEmpty(_topic) || w.Topic == _topic)
+            && (query.Length == 0
+                || w.Text.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || (L.Language != "nl" && L.Translation(w) is { } t && t.Contains(query, StringComparison.CurrentCultureIgnoreCase))));
+    }
+
+    /// <summary>The search text; "de stoel" finds stoel, as people often type the article too.</summary>
+    private string Query()
+    {
+        var query = _query.Trim();
+        foreach (var article in new[] { "de ", "het " })
+        {
+            if (query.StartsWith(article, StringComparison.OrdinalIgnoreCase)) return query[article.Length..].Trim();
+        }
+
+        return query;
+    }
+
+    private string StatusOf(Word word)
+    {
+        if (!Store.State.Words.TryGetValue(word.Text, out var progress) || progress.CorrectCount + progress.Mistakes == 0) return "new";
+        if (progress.IsLearned) return "learned";
+        return progress.IsOpenMistake ? "mistakes" : "learning";
+    }
+
+    private string StatusText(string status) => status switch
+    {
+        "learned" => L["words.status.learned"],
+        "mistakes" => L["words.status.mistakes"],
+        "learning" => L["words.status.learning"],
+        _ => L["words.status.new"],
+    };
+
+    private static string Name(Article article) => article == Article.Het ? "het" : "de";
+
+    private static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+}
