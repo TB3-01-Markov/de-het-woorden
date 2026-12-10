@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DeHetWoorden.Client.I18n;
 using DeHetWoorden.Client.Theory;
 using DeHetWoorden.Core.Words;
 
@@ -11,6 +12,13 @@ namespace DeHetWoorden.Tests;
 public partial class TheoryContentTests
 {
     public static TheoryData<string> Languages => [.. TheoryTexts.Languages];
+
+    [Fact]
+    public void EveryInterfaceLanguage_HasItsOwnLessonTexts()
+    {
+        Assert.Equal(Loc.Languages.Select(l => l.Code).Order(), TheoryTexts.Languages.Order());
+        Assert.All(TheoryTexts.Languages.Where(l => l != "en"), l => Assert.NotSame(TheoryTexts.For("en"), TheoryTexts.For(l)));
+    }
 
     [Theory]
     [MemberData(nameof(Languages))]
