@@ -50,21 +50,9 @@ public partial class TextKeysTests
         var problems = new List<string>();
         foreach (var (key, texts) in Texts.All)
         {
-            var english = Plain(texts.En);
             foreach (var language in Columns)
             {
-                var text = Plain(texts.For(language));
-                var problem = language switch
-                {
-                    "ru" when Ukrainian().IsMatch(text) => "Ukrainian letters in the Russian column",
-                    "uk" when RussianOnly().IsMatch(text) => "Russian-only letters in the Ukrainian column",
-                    "ru" or "uk" when !Cyrillic().IsMatch(text) && text != english => "no Cyrillic",
-                    "ar" when !Arabic().IsMatch(text) && text != english => "no Arabic script",
-                    "zh" when !Chinese().IsMatch(text) && text != english => "no Chinese characters",
-                    "en" or "nl" or "fr" or "de" or "es" when Cyrillic().IsMatch(text) || Arabic().IsMatch(text) || Chinese().IsMatch(text)
-                        => "non-Latin script",
-                    _ => null
-                };
+                var problem = LanguageScripts.Problem(language, texts.For(language), texts.En);
                 if (problem is not null) problems.Add($"{key} [{language}]: {problem}");
             }
         }
@@ -109,27 +97,6 @@ public partial class TextKeysTests
         return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 
-    /// <summary>Without placeholders and left-to-right isolate marks, so only real text is compared.</summary>
-    private static string Plain(string value) => Placeholder().Replace(value, "").Replace("⁦", "").Replace("⁩", "");
-
     [GeneratedRegex(@"(?:\b(?:L|loc|this)(?:\.Plural\(|\[)|(?<![.\w])Plural\()""(?<key>[a-z][A-Za-z0-9_.-]*)""")]
     private static partial Regex KeyUse();
-
-    [GeneratedRegex(@"\{\d+\}")]
-    private static partial Regex Placeholder();
-
-    [GeneratedRegex(@"\p{IsCyrillic}")]
-    private static partial Regex Cyrillic();
-
-    [GeneratedRegex("[іїєґІЇЄҐ]")]
-    private static partial Regex Ukrainian();
-
-    [GeneratedRegex("[ыэъёЫЭЪЁ]")]
-    private static partial Regex RussianOnly();
-
-    [GeneratedRegex(@"\p{IsArabic}")]
-    private static partial Regex Arabic();
-
-    [GeneratedRegex(@"[　-〿一-鿿＀-￯]")]
-    private static partial Regex Chinese();
 }
