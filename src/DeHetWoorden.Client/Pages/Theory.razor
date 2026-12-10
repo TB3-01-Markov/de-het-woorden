@@ -1,0 +1,147 @@
+@page "/theory"
+@page "/theory/{Slug}"
+
+@if (_lesson is null)
+{
+    <PageTitle>@L["home.theory"] — De of Het?</PageTitle>
+    <h1>@L["home.theory"]</h1>
+    <TheoryTiles />
+}
+else
+{
+    var index = TheoryLessons.All.ToList().IndexOf(_lesson);
+    var texts = TheoryTexts.For(L.Language);
+    var translated = L.Language != "nl"; // the Dutch interface shows no translations, as everywhere in the app
+
+    <PageTitle>@L["theory." + _lesson.Slug] — De of Het?</PageTitle>
+    <a class="muted" href="theory">@L["theory.all"]</a>
+    <article class="lesson">
+        <h1>@L["theory." + _lesson.Slug]</h1>
+        @foreach (var group in Group(_lesson.Blocks))
+        {
+            @if (group is List<Bullet> bullets)
+            {
+                <ul class="lesson-list">
+                    @foreach (var bullet in bullets)
+                    {
+                        <li>
+                            <TheoryText Text="@texts[bullet.Id]" Dutch="bullet.Dutch" />
+                            @if (bullet.RuleTags.Length > 0)
+                            {
+                                <RuleCardLinks Tags="bullet.RuleTags" />
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                switch (group)
+                {
+                    case Heading h:
+                        <h2><TheoryText Text="@texts[h.Id]" Dutch="h.Dutch" /></h2>
+                        break;
+                    case Paragraph p:
+                        <p><TheoryText Text="@texts[p.Id]" Dutch="p.Dutch" /></p>
+                        break;
+                    case Tip t:
+                        <p class="rule-hint">💡 <TheoryText Text="@texts[t.Id]" Dutch="t.Dutch" /></p>
+                        break;
+                    case Examples e:
+                        <p class="examples">
+                            @for (var i = 0; i < e.Items.Length; i++)
+                            {
+                                var item = e.Items[i];
+                                if (i > 0)
+                                {
+                                    <span class="sep" aria-hidden="true"> · </span>
+                                }
+                                <span class="example">
+                                    <DutchText Value="@item.Dutch" />@if (translated && item.Translated)
+                                    {
+                                        <span class="muted"> — @texts[e.TranslationKey(i)]</span>
+                                    }@if (item.Note is not null)
+                                    {
+                                        <span class="muted"> (<DutchText Value="@item.Note" />)</span>
+                                    }
+                                </span>
+                            }
+                        </p>
+                        break;
+                    case Comparison c:
+                        <table class="compare" role="table">
+                            <caption class="visually-hidden">@texts[c.Id]</caption>
+                            <thead role="rowgroup">
+                                <tr role="row"><td role="cell"></td><th scope="col" role="columnheader" class="de">@texts[c.DeHeadingKey]</th><th scope="col" role="columnheader" class="het">@texts[c.HetHeadingKey]</th></tr>
+                            </thead>
+                            <tbody role="rowgroup">
+                                @foreach (var row in c.Rows)
+                                {
+                                    <tr role="row">
+                                        <th scope="row" role="rowheader">@texts[c.LabelKey(row)]</th>
+                                        <td role="cell" class="de-cell" data-label="@texts[c.DeHeadingKey]"><DutchText Value="@row.De" /></td>
+                                        <td role="cell" class="het-cell" data-label="@texts[c.HetHeadingKey]"><DutchText Value="@row.Het" /></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        break;
+                    case RuleLinks r:
+                        <p><RuleCardLinks Tags="r.Tags" /></p>
+                        break;
+                    case Actions a:
+                        <div class="lesson-actions">
+                            @for (var i = 0; i < a.Items.Length; i++)
+                            {
+                                var action = a.Items[i];
+                                <a class="btn @(i == 0 ? "primary" : "")" href="@action.Href">@(action.ArgumentKey is null ? L[action.TextKey] : L[action.TextKey, L[action.ArgumentKey]])</a>
+                            }
+                        </div>
+                        break;
+                }
+            }
+        }
+        <nav class="lesson-nav">
+            @if (index > 0)
+            {
+                <a rel="prev" href="theory/@TheoryLessons.All[index - 1].Slug">@L["theory.prev"]</a>
+            }
+            @if (index < TheoryLessons.All.Count - 1)
+            {
+                <a rel="next" class="next" href="theory/@TheoryLessons.All[index + 1].Slug">@L["theory.next"]</a>
+            }
+        </nav>
+    </article>
+}
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    private Lesson? _lesson;
+
+    protected override void OnParametersSet() => _lesson = TheoryLessons.Find(Slug);
+
+    /// <summary>The blocks, with neighbouring list items put together into one list.</summary>
+    private static IEnumerable<object> Group(IReadOnlyList<Block> blocks)
+    {
+        List<Bullet>? list = null;
+        foreach (var block in blocks)
+        {
+            if (block is Bullet bullet)
+            {
+                (list ??= []).Add(bullet);
+                continue;
+            }
+
+            if (list is not null)
+            {
+                yield return list;
+                list = null;
+            }
+
+            yield return block;
+        }
+
+        if (list is not null) yield return list;
+    }
+}

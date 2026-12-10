@@ -1,0 +1,7 @@
+@* The parts of the Theory section as tiles: on the home page and on /theory. *@
+<div class="tiles">
+    @foreach (var lesson in TheoryLessons.All)
+    {
+        <a class="tile" href="theory/@lesson.Slug"><strong>@L["theory." + lesson.Slug]</strong><span>@L["theory." + lesson.Slug + ".sub"]</span></a>
+    }
+</div>

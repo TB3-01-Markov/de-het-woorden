@@ -1,0 +1,15 @@
+@* "→ card, card": links from a lesson to rule cards, each named by its card's title. *@
+<span class="rule-links">@(L.Current.RightToLeft ? "← " : "→ ")@for (var i = 0; i < Tags.Count; i++)
+    {
+        var rule = DeHetWoorden.Core.Words.Rules.Find(Tags[i]);
+        if (rule is null) continue;
+        if (i > 0)
+        {
+            @(", ")
+        }
+        <a href="rules/@Uri.EscapeDataString(rule.Tag)">@L.RuleTitle(rule)</a>
+    }</span>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Tags { get; set; } = [];
+}

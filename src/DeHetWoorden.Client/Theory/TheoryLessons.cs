@@ -30,11 +30,11 @@ public static class TheoryLessons
 
         new Heading("basics.hints"),
         new Paragraph("basics.hints.p"),
-        new Bullet("basics.hints.suffixes", ["**-heid, -ing, -tie, -teit**", "{de}", "{de} vrijheid, {de} vergadering, {de} informatie, {de} universiteit"], "-heid", "-ing", "-tie", "-teit"),
+        new Bullet("basics.hints.suffixes", ["**‑heid, ‑ing, ‑tie, ‑teit**", "{de}", "{de} vrijheid, {de} vergadering, {de} informatie, {de} universiteit"], "-heid", "-ing", "-tie", "-teit"),
         new Bullet("basics.hints.people", ["{de}", "{de} man, {de} leraar", "{het} kind, {het} meisje"], "persoon"),
         new Bullet("basics.hints.ge", ["ge-", "{het}", "{het} gesprek, {het} gebouw"], "ge-"),
-        new Bullet("basics.hints.um", ["**-um**", "{het}", "{het} museum"], "-um"),
-        new Bullet("basics.hints.isme", ["**-isme**", "{het}", "{het} toerisme"], "-isme"),
+        new Bullet("basics.hints.um", ["**‑um**", "{het}", "{het} museum"], "-um"),
+        new Bullet("basics.hints.isme", ["**‑isme**", "{het}", "{het} toerisme"], "-isme"),
         new Bullet("basics.hints.verbs", ["{het}", "{het} eten", "{het} leven"], "infinitief"),
         new Bullet("basics.hints.more", ["{het} Nederlands, {het} Engels", "{het} goud, {het} ijzer", "{het}"]),
 

@@ -53,6 +53,9 @@ public partial class ColorContrastTests
         ("--ink", "--surface-2", 4.5, "text on grey"),
         ("--ink", "--code-bg", 4.5, "a room code"),
         ("--muted", "--code-bg", 4.5, "the CSV example (admin)"),
+        ("--accent", "--bg", 4.5, "a link on the page (lessons)"),
+        ("--de", "--highlight", 4.5, "a de-word in a tip (lessons)"),
+        ("--het", "--highlight", 4.5, "a het-word in a tip (lessons)"),
         ("--ink", "--editing-bg", 4.5, "the word being edited (admin)"),
     ];
 
@@ -64,7 +67,7 @@ public partial class ColorContrastTests
     /// </summary>
     private static readonly string[] KnownInPlainLight =
     [
-        "--het on --card", "--het on --bg", "--het on --het-soft", "--bad on --card", "--bad on --bg", "--warn on --card", "--warn on --bg",
+        "--het on --card", "--het on --bg", "--het on --het-soft", "--het on --highlight", "--bad on --card", "--bad on --bg", "--warn on --card", "--warn on --bg",
         "--muted on --surface-2", "--muted on --code-bg", "--field-border on --input-bg", "--field-border on --card",
         "--on-fill on --ok", "--on-fill on --bad-fill", "--chart-wrong on --card",
         "--podium-text on gold", "--podium-text on silver", "--podium-text on bronze",

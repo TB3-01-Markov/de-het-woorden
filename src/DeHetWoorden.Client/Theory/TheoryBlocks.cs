@@ -8,7 +8,8 @@ namespace DeHetWoorden.Client.Theory;
 /// </summary>
 /// <remarks>
 /// Markup, no HTML: in texts and Dutch fragments **bold**; in Dutch fragments {de} / {het} (or {De} / {Het}) is an
-/// article, shown in its colour and checked against the word list by the tests.
+/// article, shown in its colour and checked against the word list by the tests. A suffix is written with a
+/// non-breaking hyphen (‑heid), so a line never ends with a lone "-".
 /// </remarks>
 public sealed record Lesson(string Slug, IReadOnlyList<Block> Blocks);
 

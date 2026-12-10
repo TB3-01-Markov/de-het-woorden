@@ -378,6 +378,28 @@ details.card summary { cursor: pointer; font-weight: 700; }
 .rule-article.de { background: var(--de-soft); }
 .rule-article.het { background: var(--het-soft); }
 
+/* Theory lessons */
+.lesson h2 { margin-top: 1.8rem; }
+.lesson-list { padding-inline-start: 1.2rem; display: grid; gap: 0.6rem; }
+.rule-links { display: block; margin-top: 0.15rem; font-size: 0.9rem; }
+.examples { border-inline-start: 3px solid var(--line-strong); padding-inline-start: 0.75rem; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.2rem 0; }
+.lesson-nav { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.lesson-nav .next { margin-inline-start: auto; }
+.compare { width: 100%; margin: 1rem 0; border-collapse: collapse; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.compare th, .compare td { padding: 0.5rem 0.7rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.compare th[scope=row] { font-weight: 600; font-size: 0.9rem; color: var(--muted); }
+/* On a phone every row of the comparison becomes a card: the label on top, the de-word and the het-word side by side. */
+@media (max-width: 599px) {
+    .compare, .compare tbody, .compare tr, .compare th, .compare td { display: block; }
+    .compare thead { display: none; }
+    .compare { background: none; box-shadow: none; overflow: visible; }
+    .compare tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.7rem; margin-bottom: 0.6rem; padding: 0.55rem 0.7rem; background: var(--card); border-radius: 12px; box-shadow: var(--shadow); }
+    .compare th[scope=row] { grid-column: 1 / -1; padding: 0; border: 0; }
+    .compare td { padding: 0; border: 0; }
+    .compare td::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--muted); }
+}
+
 /* Stats chart */
 .week-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.4rem; align-items: end; height: 160px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.8rem; }
 .week-chart .day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 0.2rem; }

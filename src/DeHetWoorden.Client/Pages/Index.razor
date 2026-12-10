@@ -32,6 +32,11 @@
     </div>
 </section>
 
+<section>
+    <h2>@L["home.theory"]</h2>
+    <TheoryTiles />
+</section>
+
 @if (Store.State.Stats.CurrentDayStreak > 1)
 {
     <p class="muted center">@L.Plural("home.daystreak", Store.State.Stats.CurrentDayStreak)</p>
